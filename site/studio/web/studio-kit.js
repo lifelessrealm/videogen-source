@@ -109,7 +109,8 @@ window.StudioKit=(()=>{
      const format=select({mp3:'MP3 · 320 kbps',wav:'WAV · PCM 16-bit',flac:'FLAC · Lossless'});
      format.id='voice-format';drafts.voice.format=format;
      panel.append(field('Audio format',format));
-     format.onchange=()=>{controls();draftChanged()}
+     format.onchange=()=>{controls();draftChanged()};
+     return {choose,save,agreement,format}
    }
  }
  function changed(spec){

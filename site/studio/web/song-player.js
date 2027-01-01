@@ -448,5 +448,6 @@ window.SongPlayer=(()=>{
   }
   return {sync,leave}
  }
- return {mount(container){if(!dock&&container)dock=build(container)},sync(){dock?.sync()},leave(){dock?.leave()}}
+ return {waveform:(url,signal,file)=>peaks.get(url)||waveform(url,signal,file),
+  mount(container){if(!dock&&container)dock=build(container)},sync(){dock?.sync()},leave(){dock?.leave()}}
 })();

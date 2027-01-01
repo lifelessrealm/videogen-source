@@ -78,7 +78,7 @@ let project,transcription;
   assert.equal(await page.evaluate(()=>attachments.voice.reference.items[0].id),ref.id);
   await page.evaluate(a=>{const spec=attachments.voice.source;spec.items=[a];redrawFiles(spec)},source);
   await assert.rejects(page.evaluate(()=>toolPayload('voice')),/permission/);
-  await page.check('#voice-authorized');await page.selectOption('#voice-format','flac');
+  await page.check('#voice-authorized');await page.click('[data-vocal-format=flac]');
   const payload=await page.evaluate(()=>toolPayload('voice'));
   assert.equal(payload.format,'flac');assert.equal(payload.authorized,true);
   await page.evaluate(p=>loadPanel(p),payload);

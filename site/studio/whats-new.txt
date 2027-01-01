@@ -1,3 +1,8 @@
+Vocal Studio
+* Open Voice to compare the lead vocal and singer sample side by side. Pick a saved singer or add a recording you have permission to use.
+* Start with a full song using Separate vocals. Add the backing track and turn it off for a vocals-only export without removing it from the project.
+* Compare your original and converted performances at the same position. Save a WAV, MP3 or FLAC file or send a take to Timeline.
+
 Swap Studio
 * Open Face swap to add a photo or clip and up to 12 references of the same person. For a group, turn on Group shot and identify the person to replace.
 * After rendering, drag the divider to compare the original with your swap. Zoom in, scrub a clip or open a recent swap with its own original.
