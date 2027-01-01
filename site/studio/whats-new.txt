@@ -1,0 +1,5 @@
+Restore work and free space from Trash
+* Open Trash from Projects or Library to recover removed items, including projects and versions deleted in 3.3.7.
+* Search, filter or select several items. Review the file count and size before permanently deleting files from your computer.
+* Media used by projects, drafts and other jobs stays protected. Trash explains what is using it.
+* Your original imports and installed models stay in place.

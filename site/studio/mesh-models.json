@@ -1,0 +1,8 @@
+[
+  {
+    "path": "checkpoints/hunyuan3d-dit-v2-mv_fp16.safetensors",
+    "url": "https://huggingface.co/Comfy-Org/Hunyuan-3D-2.0/resolve/main/split_files/hunyuan3d-dit-v2-mv_fp16.safetensors",
+    "size": 4928151562,
+    "sha256": "d36f5881bcdc56726b73e517cd444c13c60732431622da7268145355c8d38e9c"
+  }
+]

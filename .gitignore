@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.jpg
+*.zip
+*.exe
+*.tar.gz
+*.dmg
+.venv/
+.env*
+site/desktop/windows/

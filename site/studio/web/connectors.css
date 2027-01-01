@@ -1,0 +1,67 @@
+#connectorDialog {
+  width:min(500px,95vw);padding:clamp(16px,2.1vw,26px);
+  border-radius:var(--corners);color:var(--text);
+  background:linear-gradient(150deg,var(--surface),transparent 45%),var(--dialog);
+}
+#connectorDialog.mc-wide {width:min(930px,95vw)}
+#connectorDialog h2,#connectorDialog h3 {color:var(--fg);overflow-wrap:anywhere}
+#connectorDialog h3 {font-size:18px;font-weight:640;line-height:1.35;letter-spacing:-.3px}
+#connectorDialog p {font-size:13px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+#connectorDialog .mc-heading,#connectorDialog .mc-actions {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#connectorDialog .mc-actions {justify-content:flex-end}
+#connectorDialog .mc-tabs {
+  display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;
+  margin:18px 0;background:var(--well);border:1px solid var(--line);border-radius:16px;
+}
+#connectorDialog .mc-tabs button,#connectorDialog .mc-tool {
+  color:var(--muted);min-height:37px;padding:7px 12px;border:1px solid transparent;
+  border-radius:11px;white-space:normal;text-align:left;
+}
+#connectorDialog .mc-tabs button:hover,#connectorDialog .mc-tool:hover {color:var(--fg);background:var(--raised)}
+#connectorDialog button[aria-pressed=true] {color:var(--accent);background:var(--tint);border-color:var(--outline)}
+#mc-disconnected {display:grid;gap:14px}
+#connectorDialog .mc-intro {
+  display:grid;gap:7px;padding:20px;border-radius:18px;border:1px solid var(--line);
+  background:radial-gradient(ellipse at 95% 5%,var(--tint),transparent 80%),var(--surface);
+}
+#connectorDialog .mc-kicker {color:var(--accent);font-weight:650;font-size:11px;letter-spacing:1.4px;text-transform:uppercase}
+#connectorDialog #mc-count {font-size:13px;color:var(--safe)}
+#connectorDialog .primary {font-size:14px;font-weight:650;width:auto;min-height:42px;padding:10px 18px;margin:0;border-radius:13px}
+#connectorDialog .mc-browser {
+  display:grid;grid-template-columns:minmax(170px,30%) minmax(0,1fr);height:clamp(330px,57dvh,680px);
+  margin-top:15px;border:1px solid var(--outline);border-radius:18px;background:var(--well);overflow:hidden;
+}
+#connectorDialog .mc-picker {display:flex;min-height:0;flex-direction:column;gap:11px;padding:13px 0 10px;background:var(--surface);border-right:1px solid var(--line)}
+#mc-search {margin:0 12px;width:calc(100% - 24px);flex:none}
+#mc-list,#mc-form {overflow:auto;overscroll-behavior:contain}
+#mc-list {padding:4px 10px}
+#mc-list .mc-tool {width:100%;justify-content:flex-start;overflow-wrap:anywhere;display:block;font-size:13px}
+#mc-form {padding:20px}
+#mc-form .mc-description {margin:12px 0 16px;max-height:135px;overflow:auto;white-space:pre-line}
+#mc-form .mc-name {font:12px/1.4 Consolas,monospace;color:var(--dim);margin-top:4px}
+#mc-form .mc-fields,#mc-form .mc-compose,#mc-form .mc-confirm,#mc-form .mc-output {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+#mc-form .mc-entry {display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+#mc-form .mc-entry label {margin:0;white-space:normal;overflow-wrap:anywhere}
+#mc-form .mc-entry p {font-size:12px;max-height:72px;overflow:auto}
+#mc-form .mc-entry select {appearance:auto;padding-right:10px}
+#mc-form textarea {resize:vertical;min-height:78px;height:auto;padding:10px 12px}
+#mc-form .mc-code,#mc-form pre {font:12px/1.55 Consolas,monospace}
+#mc-form pre {
+  margin:0;padding:13px;overflow-wrap:anywhere;white-space:pre-wrap;max-height:280px;overflow:auto;
+  background:var(--field);border-radius:12px;border:1px solid var(--line);user-select:text;direction:ltr;
+}
+#mc-form details {padding:0;background:none;border:none}
+#mc-form summary,#mc-form .mc-mode {font-size:13px;font-weight:550;color:var(--accent);width:auto;padding:0;min-height:24px}
+#mc-form .mc-confirm,#mc-form .mc-output {margin-top:12px;background:var(--surface);border:1px solid var(--outline);padding:16px;border-radius:16px;gap:10px}
+#mc-form .mc-confirm {border-color:var(--edge)}
+#mc-form .mc-output button {justify-self:start}
+#connectorDialog #mc-status:not(:empty) {margin-top:12px;max-width:100%;flex:1 1 180px}
+#connectorDialog #mc-status.mc-error {color:var(--danger)}
+#mc-cancel {margin-top:12px}
+@media (max-width:650px) {
+  #connectorDialog .mc-browser {display:block;height:auto}
+  #connectorDialog .mc-picker {border:0;border-bottom:1px solid var(--line)}
+  #mc-list {max-height:110px}
+  #mc-form {max-height:50dvh;padding:14px}
+  #mc-form .mc-confirm,#mc-form .mc-output {padding:12px}
+}

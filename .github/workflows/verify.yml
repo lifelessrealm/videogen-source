@@ -1,0 +1,30 @@
+name: Verify public desktop source
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Source checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check source boundaries and compile desktop code
+        run: |
+          python3 tools/verify-source.py
+          python3 -m compileall -q site/studio site/desktop tests
+          for file in site/studio/web/*.js tests/*.cjs; do node --check "$file"; done
+      - name: Exercise the local API and project safeguards
+        run: |
+          python3 -m pip install --disable-pip-version-check pillow numpy scipy certifi cryptography
+          python3 -m unittest discover -s tests -p 'test_server.py'
+          python3 -m unittest discover -s tests -p 'test_project_removal.py'
+          python3 -m unittest discover -s tests -p 'test_queue_management.py'
+

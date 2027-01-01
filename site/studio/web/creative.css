@@ -1,0 +1,42 @@
+/* Image and audio workspace */
+.creativeField,.creativeProfile,.creativeButtons,.creativeProfiles,.creativeRange {min-width:0}
+.creativePanel .creativeCheck {
+  display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;font-weight:500;
+  color:var(--text);margin:0;
+}
+.creativePanel .creativeCheck input {
+  appearance:auto;flex:none;inline-size:17px;block-size:17px;cursor:pointer;
+  margin:0;padding:0;accent-color:var(--edge)
+}
+.creativePanel .creativeRange {
+  display:flex;align-items:center;gap:16px;border:1px solid var(--outline);
+  border-radius:var(--radius);background:var(--field);padding-inline:13px;
+}
+.creativeRange output {color:var(--accent);font-size:13px;min-width:25px;text-align:right;font-variant-numeric:tabular-nums}
+.creativePanel .creativeRange input {appearance:auto;min-width:0;background:none;border:none;padding:0;accent-color:var(--edge);cursor:pointer}
+.creativeButtons,.creativeProfiles {display:flex;gap:8px}
+.creativeButtons button {flex:1}
+.creativeProfiles:empty {display:none}
+.creativeProfiles input,.creativeProfiles .select {flex:1;min-width:0}
+.creativeProfile {display:grid;gap:10px;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line);padding-top:12px}
+.creativePanel .creativeMic {min-height:38px}
+.creativePanel .creativeMic i {color:var(--accent)}
+.creativePanel #creative-models {background:var(--tint);color:var(--accent)}
+.creativePanel .small:disabled {opacity:.5}
+#screen:has(.creativeCanvas) {
+  background:repeating-conic-gradient(#22222c 0 25%,#191923 0 50%) 50% / 26px 26px;
+}
+.creativeCanvas {
+  position:absolute;inset:0;margin:auto;
+}
+.creativeCanvas img,.creativeCanvas canvas {position:absolute;inset:0;width:100%;height:100%;user-select:none}
+.creativeCanvas canvas {touch-action:none;cursor:crosshair;opacity:.72;filter:brightness(.58) sepia(1) saturate(5) hue-rotate(-24deg)}
+.creativeTranscript {
+  position:absolute;inset:0;padding:clamp(14px,4%,36px);margin:0;overflow:auto;white-space:pre-wrap;
+  overflow-wrap:anywhere;font:14px/1.7 Consolas,monospace;color:#f6f2ef;background:#14151d;
+}
+@media(max-width:425px){
+  .creativeButtons {flex-wrap:wrap}
+  .creativeProfile .creativeCheck {align-items:flex-start}
+  .creativePanel .asset .row {flex-wrap:wrap}
+}
