@@ -12,9 +12,11 @@ import secrets
 import shutil
 import ssl
 import stat
+import subprocess
 import threading
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -265,6 +267,21 @@ _LEGACY = frozenset(("wan", "h3", "reference", "music", "voice", "hunyuan", "fac
 _CHUNK = 1024**2
 
 
+@lru_cache(maxsize=1)
+def _mac_can_run_arm64():
+    """Distinguish a translated Intel interpreter from a real Intel Mac.
+
+    Do not enable native packages until the active Python is native as well.
+    """
+    try:
+        result = subprocess.run(
+            ["/usr/bin/arch", "-arm64", "/usr/bin/uname", "-m"],
+            capture_output=True, timeout=3, check=False)
+        return result.returncode == 0 and result.stdout.strip() == b"arm64"
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def _restriction(key):
     if key == "triposg" and (platform.system() != "Windows" or not shutil.which("nvidia-smi")):
         return "TripoSG requires an NVIDIA GPU on Windows. Choose TripoSR for CPU rendering."
@@ -275,7 +292,12 @@ def _restriction(key):
             return "This build needs the Windows NVIDIA runtime."
         if platform.machine() != "arm64" and (key in ASSISTANTS or key in TRIPO or key in ("whisper_tiny", "whisper_base") or
                                                any(f.path.split("/")[0] in _COMFY_DIRS for f in CATALOG[key].files)):
-            return "This build requires Apple silicon on macOS."
+            if _mac_can_run_arm64():
+                return ("Video Gen is using Intel Python through Rosetta on Apple silicon. "
+                        "Quit Video Gen, replace Video Gen.app with the latest Mac download from "
+                        "videogen.fun, then reopen it from Applications to repair the runtime.")
+            return ("This model requires Apple silicon. The current macOS runtime is Intel. "
+                    "You can still edit videos and use compatible models.")
     return ""
 
 

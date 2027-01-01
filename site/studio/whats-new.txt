@@ -1,3 +1,8 @@
+Apple silicon setup
+* If an Apple silicon Mac reports that a model needs Apple silicon, quit Video Gen and replace Video Gen.app in Applications with the latest Mac download from videogen.fun. The in-app update alone cannot replace the Mac launcher.
+* The launcher now detects Intel runtimes and sets up native tools. Projects and model files stay in place. Open Models to finish setup for any optional engines.
+* Windows users need no setup changes.
+
 Songwriter for Music Studio
 * Set the sound on the left and write lyrics on the right. Pick up to four takes and compare them in the compact player below.
 * Drag, copy, undo and repeat verses or choruses. Switch to Text to paste or edit the whole song.
