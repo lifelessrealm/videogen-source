@@ -50,6 +50,47 @@ const files=[
   assert.equal((await save()).masterVolume,68);
   await click('mute');assert.equal((await save()).muted,true);await click('mute');
   await page.click('.tl-visual .tl-block:first-child');
+  // Navigation should only change the view. Boundaries are measured in source
+  // time, and every drag or frame nudge is a single undoable edit.
+  const initial=await save();
+  await page.waitForFunction(()=>{
+   const film=document.querySelector('.tl-media-film');
+   return film?.width&&film.getContext('2d').getImageData(1,1,1,1).data[3]===255&&
+     document.querySelector('.tl-media-wave path')?.getAttribute('d').split('M').length>10;
+  });
+  await click('zoom-in');await click('zoom-in');
+  const map=await page.locator('#timeline-overview').boundingBox();
+  await page.mouse.click(map.x+map.width*.82,map.y+map.height/2);
+  assert.equal(await page.locator('#timeline-zoom').inputValue(),'3');
+  assert.ok(await page.locator('#timeline-tracks').evaluate(n=>n.scrollLeft>n.clientWidth));
+  assert.match(await page.locator('.tl-selected').textContent(),/Ocean/);
+  await click('prev');await click('prev');
+  assert.match(await page.locator('.tl-selected').textContent(),/Grid/);
+  await click('next');await click('prev');await click('fit-view');
+  assert.deepEqual(await save(),initial);
+  const drag=async(from,to)=>{
+   await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
+   await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:10});await page.mouse.up();
+  };
+  const bar=await page.locator('.tl-range').boundingBox();
+  await drag(await page.locator('#timeline-grip-in').boundingBox(),{x:bar.x+bar.width/4+6,y:bar.y+15});
+  const trimmed=(await save()).assets.visuals[0];
+  assert.ok(Math.abs(trimmed.trim-1)<.025&&Math.abs(trimmed.seconds-3)<.025);
+  await click('undo');assert.deepEqual(await save(),initial);
+  await click('out-less');assert.equal((await save()).assets.visuals[0].seconds,3.967);
+  await click('undo');
+  const tiles=page.locator('.tl-visual .tl-block'),secondBox=await tiles.nth(1).boundingBox();
+  await drag(await tiles.first().boundingBox(),{x:secondBox.x+secondBox.width/2,y:secondBox.y+18});
+  assert.equal((await save()).assets.visuals[0].name,'Ocean.png');
+  await click('undo');assert.deepEqual(await save(),initial);
+  await tiles.first().click();await click('tab-text');
+  assert.equal((await save()).captions.length,1);
+  const titled=await save();
+  await click('show-text');assert.ok(await page.locator('.tl-cue').first().isHidden());
+  assert.deepEqual(await page.evaluate(()=>StudioEditor.payload()),titled);
+  await click('show-text');await click('undo');await tiles.first().click();
+  assert.deepEqual(await save(),initial);
+  await click('tab-look');assert.ok(await page.locator('#timeline-look').evaluate(n=>n===document.activeElement));
   await select('speed','2');
   assert.equal((await save()).assets.visuals[0].seconds,2);
   await select('look','cinema');

@@ -107,7 +107,10 @@ async function verify(page){
       if(Math.min(n.right,r.right)>Math.max(n.left,r.left)+1&&Math.min(n.bottom,r.bottom)>Math.max(n.top,r.top)+1)failures.push('overlap');
      }
     }
-    if(innerWidth>=650&&(panel.right>preview.left+1||preview.right>innerWidth+1||
+    const viewer=document.querySelector('#viewer').getBoundingClientRect();
+    const strip=document.querySelector('#strip').getBoundingClientRect();
+    if(innerWidth>=650&&(viewer.right>panel.left+1||panel.right>preview.right+1||
+       strip.top<panel.bottom-1||strip.right<panel.right-1||preview.right>innerWidth+1||
        preview.bottom>innerHeight+1||panel.bottom>innerHeight+1))failures.push('workspace bounds');
     return {width:preview.width,height:preview.height,top:panel.top};
    }
