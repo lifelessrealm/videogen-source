@@ -229,6 +229,34 @@ class CatalogTests(unittest.TestCase):
                     self.assertIn(f"model-{n:05d}-of-{shards:05d}.safetensors",names)
         self.assertEqual(len(directories),4)
 
+    def test_mac_native_and_translated(self):
+        with (patch.object(mm.platform,'system',return_value='Darwin'),
+              patch.object(mm.platform,'machine',return_value='arm64'),
+              patch.object(mm,'_mac_can_run_arm64') as probe):
+            for key in ('wan', 'whisper_tiny', 'triposr', *mm.ASSISTANTS):
+                self.assertFalse(mm._restriction(key))
+            self.assertIn('NVIDIA',mm._restriction('h3'))
+            probe.assert_not_called()
+        with (patch.object(mm.platform,'system',return_value='Darwin'),
+              patch.object(mm.platform,'machine',return_value='x86_64'),
+              patch.object(mm,'_mac_can_run_arm64',return_value=True)):
+            for key in ('wan', 'whisper_base', 'triposr', *mm.ASSISTANTS):
+                self.assertIn('Rosetta',mm._restriction(key))
+                self.assertIn('videogen.fun',mm._restriction(key))
+            self.assertFalse(mm._restriction('faces'))
+            self.assertIn('NVIDIA',mm._restriction('reference'))
+
+    def test_mac_arm_probe(self):
+        for result,expected in [(Mock(returncode=0,stdout=b'arm64'),True),
+                                (Mock(returncode=1,stdout=b''),False),
+                                (OSError(),False)]:
+            mm._mac_can_run_arm64.cache_clear()
+            with patch.object(mm.subprocess,'run',side_effect=[result]) as command:
+                self.assertEqual(mm._mac_can_run_arm64(),expected)
+                self.assertEqual(mm._mac_can_run_arm64(),expected)
+                command.assert_called_once()
+        mm._mac_can_run_arm64.cache_clear()
+
     def test_mac_restrictions(self):
         with patch.object(mm.platform,'system',return_value='Darwin'),patch.object(mm.platform,'machine',return_value='x86_64'):
             self.assertTrue(mm._restriction('h3'))

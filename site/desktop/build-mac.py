@@ -41,6 +41,12 @@ INSTRUCTIONS = f"""Video Gen {VERSION} for macOS 14 or later
    The first launch sets up Python and the editing tools. Allow a few minutes.
 3. Open Settings to choose your AI models and their storage folder.
 
+Upgrading on Apple silicon
+Quit Video Gen first and replace the old Video Gen.app in Applications.
+The new launcher checks for an older Intel runtime and prepares a native
+one if needed. Leave the Video Gen folder in Application Support in place.
+Open Models after setup to reinstall any optional engines marked Needs setup.
+
 This build is unsigned. If macOS blocks it, check the source and the published
 SHA-256 of your download. Only proceed if you trust this copy. Apple's guidance
 is available at https://support.apple.com/en-us/102445.

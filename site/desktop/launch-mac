@@ -3,6 +3,22 @@
 set -euo pipefail
 umask 077
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin"
+# Finder can inherit an Intel launch preference. Restart before taking the
+# setup lease, otherwise a second invocation could block on its own lock.
+unset UV_PYTHON UV_PYTHON_ARCH UV_PYTHON_PLATFORM UV_PYTHON_PREFERENCE UV_PYTHON_DOWNLOADS
+machine="$(/usr/bin/uname -m)"
+if [ "$machine" = x86_64 ] && {
+    [ "$(/usr/sbin/sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ] ||
+    [ "$(/usr/bin/arch -arm64 /usr/bin/uname -m 2>/dev/null || true)" = arm64 ]
+}; then
+    if [ "${VG_NATIVE_RETRY:-}" = 1 ]; then
+        /usr/bin/osascript -e 'display alert "Video Gen needs a native Apple silicon launch. Quit the app, turn off Open using Rosetta if shown in Get Info, and reopen it from Applications."' || true
+        exit 1
+    fi
+    export VG_NATIVE_RETRY=1
+    exec /usr/bin/arch -arm64 /bin/bash "$0" "$@"
+fi
+unset VG_NATIVE_RETRY
 unset CDPATH
 unset PYTHONPATH PYTHONHOME VIRTUAL_ENV UV_PROJECT_ENVIRONMENT UV_INDEX UV_EXTRA_INDEX_URL
 export PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1
@@ -47,9 +63,37 @@ release_lease() {
     fi
 }
 
+# Commit only checked files. A failed handoff restores the previous runtime
+# and application together. None of the entries are projects or model folders.
+changes=0
+handoff=0
+replace_component() {
+    local target="$1" prepared="$2" prior="$backup/$3"
+    if [ -L "$target" ] || [ -e "$prior" ]; then
+        echo "Refusing an unexpected path during setup: $target"
+        exit 1
+    fi
+    targets[$changes]="$target"
+    backups[$changes]="$prior"
+    if [ -e "$target" ]; then
+        /bin/mv "$target" "$prior"
+    fi
+    changes=$((changes+1))
+    if [ -n "$prepared" ]; then /bin/mv "$prepared" "$target"; fi
+}
+
 cleanup() {
     result=$?
     trap - EXIT
+    if [ "$handoff" = 1 ]; then
+        while [ "$changes" -gt 0 ]; do
+            changes=$((changes-1))
+            dest="${targets[$changes]}"
+            prior="${backups[$changes]}"
+            if [ -e "$dest" ]; then /bin/mv "$dest" "$stage/uncommitted-$changes" || true; fi
+            if [ -e "$prior" ] && [ ! -e "$dest" ]; then /bin/mv "$prior" "$dest" || true; fi
+        done
+    fi
     finish_progress
     release_lease
     if [ "$result" != 0 ]; then
@@ -83,13 +127,26 @@ if ! (cd "$resources" && printf '%s  checksums.sha256\n' "$version" | /usr/bin/s
     exit 0
 fi
 previous="$(/bin/cat "$stamp" 2>/dev/null || true)"
-if [ "$version" != "$previous" ] || [ ! -x "$python" ] || [ ! -x "$uv" ] || [ ! -f "$root/studio/server.py" ]; then
-    if [ -x "$python" ] && [ -f "$data/studio.lock" ]; then
-        if ! "$python" -I -c 'import fcntl,sys; lock=open(sys.argv[1],"a+b"); fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)' "$data/studio.lock"; then
-            alert "The current studio is still open or rendering. Close it after the queue finishes, then reopen Video Gen."
-            exit 0
-        fi
-    fi
+case "$machine" in
+    arm64) arch=aarch64 ;;
+    x86_64) arch=x86_64 ;;
+    *) alert "This app needs Apple silicon or a 64-bit Intel Mac."; exit 0 ;;
+esac
+lockfile="base-$arch-apple-darwin.txt"
+# A cached Intel interpreter stays Intel even after a native Finder launch.
+# Check the interpreter itself, including when no application files changed.
+python_machine=""
+if [ -x "$python" ]; then
+    python_machine="$("$python" -I -c 'import platform; print(platform.machine())' 2>/dev/null || true)"
+fi
+native_uv=0
+if [ -x "$uv" ] && [[ "$(/usr/bin/file -b "$uv")" = *"$machine"* ]]; then native_uv=1; fi
+echo "Desktop architecture $machine, existing Python ${python_machine:-missing}, matching uv $native_uv"
+replace_studio=0
+if [ "$version" != "$previous" ] || [ ! -f "$root/studio/server.py" ] || [ ! -f "$root/studio/$lockfile" ]; then
+    replace_studio=1
+fi
+if [ "$replace_studio" = 1 ] || [ "$python_machine" != "$machine" ] || [ "$native_uv" != 1 ]; then
     /usr/bin/osascript - "$log" <<'APPLESCRIPT' &
 on run argv
     display dialog "Preparing Video Gen on this Mac…" & return & return & "The first launch downloads a private copy of Python and the editing tools. This may take several minutes. You can choose AI models later in Settings." & return & return & "Setup log" & return & item 1 of argv buttons {"Hide"} default button "Hide" with title "Video Gen"
@@ -97,8 +154,9 @@ end run
 APPLESCRIPT
     progress_pid=$!
     stage="$(/usr/bin/mktemp -d "$cache/setup.XXXXXXXX")"
-    if [ ! -x "$uv" ]; then
-        case "$(/usr/bin/uname -m)" in
+    tool="$uv"
+    if [ "$native_uv" != 1 ]; then
+        case "$machine" in
             arm64)
                 url="https://files.pythonhosted.org/packages/0d/a2/664a338aefe009f6e38e47455ee2f64a21da7ad431dbcaf8b45d8b1a2b7a/uv-0.9.26-py3-none-macosx_11_0_arm64.whl"
                 digest="1b012e6c4dfe767f818cbb6f47d02c207c9b0c82fee69a5de6d26ffb26a3ef3c"
@@ -118,22 +176,33 @@ APPLESCRIPT
         /usr/bin/unzip -p "$stage/uv.whl" '*/scripts/uv' >"$stage/uv"
         /bin/chmod 755 "$stage/uv"
         "$stage/uv" --version | /usr/bin/grep -E '^uv 0\.9\.26([[:space:]]|$)'
-        /bin/mv "$stage/uv" "$uv"
+        tool="$stage/uv"
+        [[ "$(/usr/bin/file -b "$tool")" = *"$machine"* ]] || exit 1
         /bin/rm -f "$stage/uv.whl"
     fi
-    if [ ! -x "$python" ]; then
-        "$uv" venv --no-config --python 3.12 --managed-python "$root/.studio-env"
+    candidate="$python"
+    if [ "$python_machine" != "$machine" ]; then
+        # Keep the same directory depth for relocatable interpreter links.
+        fresh="$(/usr/bin/mktemp -d "$root/.studio-env.XXXXXXXX")"
+        "$tool" venv --no-config --relocatable --python "cpython-3.12-macos-$arch-none" --managed-python "$fresh"
+        candidate="$fresh/bin/python3"
     fi
-    case "$(/usr/bin/uname -m)" in
-        arm64) lockfile="base-aarch64-apple-darwin.txt" ;;
-        x86_64) lockfile="base-x86_64-apple-darwin.txt" ;;
-        *) echo 'Unsupported architecture'; exit 1 ;;
-    esac
-    if ! /usr/bin/cmp -s "$resources/studio/$lockfile" "$root/studio/$lockfile" ||
-       ! "$python" -I -c 'import cryptography, webview, AppKit, WebKit, numpy, scipy, av, aiohttp, PIL, ffmpeg_binaries'; then
-        "$uv" pip install --no-config --python "$python" --require-hashes -r "$resources/studio/$lockfile"
+    [ "$("$candidate" -I -c 'import platform; print(platform.machine())')" = "$machine" ] || exit 1
+    if [ -f "$data/studio.lock" ]; then
+        if ! "$candidate" -I -c 'import fcntl,sys; lock=open(sys.argv[1],"a+b"); fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)' "$data/studio.lock"; then
+            alert "The current studio is still open or rendering. Close it after the queue finishes, then reopen Video Gen."
+            exit 0
+        fi
     fi
-    "$python" -I - <<'PYTHON'
+    # Keep an in-app update if only the runtime needs repair.
+    lock="$root/studio/$lockfile"
+    if [ "$replace_studio" = 1 ]; then lock="$resources/studio/$lockfile"; fi
+    if [ "$candidate" != "$python" ] || ! /usr/bin/cmp -s "$lock" "$root/studio/$lockfile" ||
+       ! "$candidate" -I -c 'import cryptography, webview, AppKit, WebKit, numpy, scipy, av, aiohttp, PIL, ffmpeg_binaries'; then
+        "$tool" pip install --no-config --python "$candidate" --require-hashes -r "$lock"
+    fi
+    "$candidate" -I - <<'PYTHON'
+import cryptography, ffmpeg_binaries
 import AppKit, WebKit, av, webview, numpy, scipy, PIL, aiohttp
 import shutil, subprocess
 if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
@@ -142,26 +211,50 @@ if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
     for exe in (media.FFMPEG_PATH, media.FFPROBE_PATH):
         subprocess.run([str(exe), "-version"], check=True)
 PYTHON
-    /bin/cp -R "$resources/studio" "$stage/studio"
-    /bin/cp "$resources/base.txt" "$stage/base.txt"
-    (cd "$stage" && /usr/bin/grep -E '  (studio/|base\.txt$)' "$resources/checksums.sha256" |
-        /usr/bin/shasum -a 256 -c - >/dev/null)
-    backup="$root/Backups/studio-$(/bin/date +%Y%m%d-%H%M%S)-$$"
-    if [ -e "$root/studio" ]; then
-        if [ -L "$root/studio" ] || [ ! -f "$root/studio/VideoGen.ico" ]; then
+    if [ "$replace_studio" = 1 ]; then
+        /bin/cp -R "$resources/studio" "$stage/studio"
+        /bin/cp "$resources/base.txt" "$stage/base.txt"
+        (cd "$stage" && /usr/bin/grep -E '  (studio/|base\.txt$)' "$resources/checksums.sha256" |
+            /usr/bin/shasum -a 256 -c - >/dev/null)
+        if [ -e "$root/studio" ] && [ ! -f "$root/studio/VideoGen.ico" ]; then
             echo "The existing studio directory is not a recognized installation."
             exit 1
         fi
-        /bin/mkdir -p "$root/Backups"
-        /bin/mv "$root/studio" "$backup"
     fi
-    if ! /bin/mv "$stage/studio" "$root/studio"; then
-        if [ -d "$backup" ]; then /bin/mv "$backup" "$root/studio"; fi
-        exit 1
+    backup="$root/Backups/setup-$(/bin/date +%Y%m%d-%H%M%S)-$$"
+    /bin/mkdir -p "$root/Backups"
+    /bin/mkdir "$backup"
+    handoff=1
+    if [ "$tool" != "$uv" ]; then replace_component "$uv" "$tool" uv; fi
+    if [ "$candidate" != "$python" ]; then
+        replace_component "$root/.studio-env" "$fresh" studio-env
+        [ "$("$python" -I -c 'import platform; print(platform.machine())')" = "$machine" ] || exit 1
+        "$python" -I -c 'import cryptography, webview, AppKit, WebKit, numpy, scipy, av, aiohttp, PIL, ffmpeg_binaries'
     fi
-    /bin/mv -f "$stage/base.txt" "$root/base.txt"
-    printf '%s\n' "$version" >"$stage/version"
-    /bin/mv -f "$stage/version" "$stamp"
+    # Back up incompatible optional engines, keeping their weights in place.
+    for name in comfy-env tripo-env; do
+        engine="$root/runtime/$name"
+        if [ -x "$engine/bin/python3" ] &&
+           [ "$("$engine/bin/python3" -I -c 'import platform; print(platform.machine())' 2>/dev/null || true)" != "$machine" ]; then
+            replace_component "$engine" "" "$name"
+        fi
+    done
+    audio="$tools/audio-cpp/macos"
+    if [ -d "$audio" ]; then
+        cli="$(/usr/bin/find "$audio" -type f -name audiocpp_cli -print)"
+        cli="${cli%%$'\n'*}"
+        if [ -n "$cli" ] && [[ "$(/usr/bin/file -b "$cli")" != *"$machine"* ]]; then
+            replace_component "$audio" "" audio-macos
+        fi
+    fi
+    if [ "$replace_studio" = 1 ]; then
+        replace_component "$root/studio" "$stage/studio" studio
+        replace_component "$root/base.txt" "$stage/base.txt" base.txt
+        printf '%s\n' "$version" >"$stage/version"
+        /bin/mv -f "$stage/version" "$stamp"
+    fi
+    handoff=0
+    /bin/rmdir "$backup" 2>/dev/null || true
     /bin/rmdir "$stage" || true
 fi
 finish_progress
