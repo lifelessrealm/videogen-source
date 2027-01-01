@@ -38,6 +38,7 @@
    open.title=s.available?'Update to Studio '+s.latest:'Updates and connections';
  }
  async function check(automatic=false){
+   if(window.VGOffline?.()){if(!automatic)node('Message').textContent='Turn off Offline mode to check for updates.';return}
    if(busy)return;
    freeze(true);node('Message').textContent='Checking for signed updates…';
    try{

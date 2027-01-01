@@ -11,12 +11,13 @@ TOOLS={
     'edit':{'source':(VID,1,1)},
     'montage':{'soundtrack':(AUD,1,1),'visuals':(IMG|VID,1,32)},
     'music':{'source':(AUD,0,1)},
-    'voice':{'source':(AUD,1,1),'reference':(AUD,1,1),'backing':(AUD,0,1)},
+    'voice':{'source':(AUD,1,1),'reference':(AUD|VID,1,1),'backing':(AUD,0,1)},
     'faces':{'source':(IMG|VID,1,1),'reference':(IMG|VID,1,12),'match':(IMG|VID,0,1)},
     'reference':{'source':(IMG|VID,1,1),'reference':(IMG|VID,1,3)},
     'mesh':{'source':(IMG,1,1)}
 }
-FOLDERS={'.mp4':'Videos','.png':'Pictures','.mp3':'Music','.glb':'Meshes','.srt':'Captions'}
+FOLDERS={'.mp4':'Videos','.png':'Pictures','.mp3':'Music','.wav':'Music','.flac':'Music',
+         '.glb':'Meshes','.srt':'Captions'}
 def available(models):
     def installed(pack):
         files=json.loads(Path(__file__).with_name(pack+'-models.json').read_text(encoding='utf-8-sig'))
@@ -78,6 +79,9 @@ def files(app,s):
 
 def settings(app,p):
     k=p['model']
+    if k=='music':
+        import music_studio
+        return music_studio.settings(app,p)
     if k=='editor':
         import editor
         if 'autoCaption' in p:
@@ -98,7 +102,7 @@ def settings(app,p):
         return x
     def seed():
         return secrets.randbits(32) if p.get('seed') is None else number('seed',0,0,2**32-1)
-    s=music.settings(p) if k=='music' else dict(model=k)
+    s=dict(model=k)
     s['assets']={}
     for role,(_,_,high) in TOOLS[k].items():
         group=p.get('assets',{}).get(role,[])
@@ -116,9 +120,14 @@ def settings(app,p):
         else:
             s.update(bpm=number('bpm',0,0,240),beats=choice('beats',4,(1,2,4,8,16)),style=choice('style','clean',('clean','pulse')))
             if 0<s['bpm']<30:raise ValueError('Leave tempo at 0 for automatic or choose 30 to 240 BPM.')
+            if 'director' in p:
+                import director
+                director.configure(s,p)
     if k in ('music','voice'):
         ext='.mp3'
-        if k=='voice':s['seed']=seed()
+        if k=='voice':
+            s.update(seed=seed(),authorized=voice.authorize(p),format=choice('format','mp3',('mp3','wav','flac')))
+            ext='.'+s['format']
     if k in ('faces','reference'):
         if f['source'][0].suffix in IMG:ext='.png'
         if k=='faces':
@@ -160,6 +169,9 @@ def settings(app,p):
 
 def run(app,s,target,report,cancel):
     k=s['model']
+    if k=='music':
+        import music_studio
+        return music_studio.generate(app,s,target,report,cancel)
     if k=='editor':
         import editor
         if 'autoCaption' in s:
@@ -173,11 +185,14 @@ def run(app,s,target,report,cancel):
     src=next(iter(f.get('source',[])),None)
     base=app.engine_url
     if k=='edit':return pipeline.upscale(src,target,s,report,cancel)
-    if k=='montage':return pipeline.montage(s,f,target,report,cancel,app.cache)
+    if k=='montage':
+        if 'director' in s:
+            import director
+            return director.compose(s,f,target,report,cancel,app.cache)
+        return pipeline.montage(s,f,target,report,cancel,app.cache)
     if k=='reference':return pipeline.replace_scene(base,s,src,f['reference'],target,report,cancel,app.cache)
-    if k=='music':
-        worker=music
-    elif k=='voice':
+    if k=='voice':
+        voice.authorize(s)
         worker=voice
         s=dict(s,reference=f['reference'][0],backing=next(iter(f['backing']),None))
     elif k=='faces':

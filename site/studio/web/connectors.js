@@ -22,8 +22,10 @@ window.openConnectors = (() => {
   let last='runway';
   const labels=name=>name.replace(/[_-]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^\w/,c=>c.toUpperCase());
 
-  function open(preferred,prompt=''){
+  function open(preferred,prompt='',mode=''){
     if(box.open)return;
+    const lipSync=preferred==='higgsfield'&&mode==='lip-sync';
+    if(lipSync)prompt='';
     let provider=Object.hasOwn(providers,preferred)?preferred:last;
     let pending='',page=0,tools=[],active=null;
     const session=window.pywebview?.api?.connectors;
@@ -47,6 +49,12 @@ window.openConnectors = (() => {
       '</div>'+
       '<div class="mc-heading"><p id="mc-status" role="status" aria-live="polite"></p><button class="small" id="mc-cancel" hidden>Cancel sign-in</button></div>';
     const tabs=box.querySelectorAll('[data-remote]');
+    if(lipSync){
+      box.querySelector('.mc-tabs').hidden=true;
+      get('title').textContent='Higgsfield · Lip sync';
+      const details=el('p','mc-description','Higgsfield processes inputs in the cloud and can charge credits. Use only authorized media in your provider account. Studio does not upload your files. Check the price before confirming each request. Import the finished video into Director manually.');
+      get('disconnected').before(details)
+    }
     get('close').innerHTML=icon('x');
     get('close').onclick=()=>box.close();
     const abort=()=>session(token,{provider,action:'cancelSignIn'}).catch(()=>{});
@@ -58,6 +66,9 @@ window.openConnectors = (() => {
     };
     async function send(action, fields, apply){
       if(pending||!session)return;
+      if(window.VGOffline?.()&&!['status','disconnect','cancelSignIn'].includes(action)){
+        say('Offline mode is on. No request was sent.',true);return
+      }
       const current=++page;
       pending=action;
       const lock=box.querySelectorAll('button:enabled:not(#mc-close,#mc-cancel),input:enabled,select:enabled,textarea:enabled');
@@ -86,12 +97,20 @@ window.openConnectors = (() => {
       box.classList.toggle('mc-wide',connected);
       const prior=active?.name;
       tools=(result.tools||[]).slice().sort((a,b)=>a.name.localeCompare(b.name));
+      if(lipSync){
+        const relevant=/\bintone\b|lip[\s_/-]*sync/i;
+        tools=tools.filter(t=>relevant.test(t.name.replace(/_/g,' ')+' '+t.description+' '+JSON.stringify(t.schema).replace(/_/g,' ')));
+      }
       get('count').textContent='Connected · '+tools.length+' tools';
       get('search').value='';
       get('form').replaceChildren();
       get('list').replaceChildren();
       active=null;
       if(connected){
+        if(lipSync&&!tools.length){
+          get('form').append(el('p','','Your connected account did not expose an Intone or lip sync tool. Use the provider’s own workspace if available, then import the resulting clip into Director.'));
+          return
+        }
         const wanted=typeof prompt==='string'&&prompt.trim()&&tools.find(t=>/generate[_-]?video/i.test(t.name));
         pick(tools.find(t=>t.name===prior)||wanted||tools.find(t=>/^(estimate_cost|list_models|check_balance|whoami)$/.test(t.name))||tools[0]);
       }
@@ -222,7 +241,7 @@ window.openConnectors = (() => {
             const actions=el('div','mc-actions');
             actions.append(back,run);
             confirm.replaceChildren(el('strong','','Send to '+providers[provider].name+'?'),
-              el('p','','This sends the inputs below and may change your account or spend credits. Check model, quantity and pricing first.'),
+              el('p','',lipSync?'Higgsfield will process the inputs below in the cloud. Confirm only if you have permission to use the voice and likeness and accept the provider’s credit charges. Each retry can cost extra.':'This sends the inputs below and may change your account or spend credits. Check model, quantity and pricing first.'),
               el('pre','',result.request),actions);
             confirm.hidden=false;compose.hidden=output.hidden=true;
             form.scrollTop=0;

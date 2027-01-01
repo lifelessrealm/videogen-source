@@ -1,5 +1,7 @@
-Restore work and free space from Trash
-* Open Trash from Projects or Library to recover removed items, including projects and versions deleted in 3.3.7.
-* Search, filter or select several items. Review the file count and size before permanently deleting files from your computer.
-* Media used by projects, drafts and other jobs stays protected. Trash explains what is using it.
-* Your original imports and installed models stay in place.
+Music Studio & Music Video Director
+* Arrange verses, choruses and vocal cues. Try five ACE-Step models, compare takes, extend a track or replace a passage.
+* Mix vocals, drums, bass and instruments separately with the optional Spleeter pack. Export WAV, FLAC or MP3.
+* Start a music video with a prompt or your own track. Plan timed shots, lock takes, resume a project and send it to the timeline. Lip sync is a manual handoff to a separate provider.
+* Open Studio kit for brand presets, singers, characters, templates, karaoke and B-roll. Review voice permissions before rendering.
+* Export a portable project with its media or import it as a new copy. Only import files you trust.
+* Open Studio status for hardware usage and Offline mode. The desktop source is available under GPLv3 at github.com/lifelessrealm/videogen-source.

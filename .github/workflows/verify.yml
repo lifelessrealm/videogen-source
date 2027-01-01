@@ -23,4 +23,6 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_server.py'
           python3 -m unittest discover -s tests -p 'test_project_removal.py'
           python3 -m unittest discover -s tests -p 'test_queue_management.py'
+          python3 -m unittest discover -s tests -p 'test_portable.py'
+          python3 -m unittest discover -s tests -p 'test_studio_system.py'
 

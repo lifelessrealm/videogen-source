@@ -24,6 +24,13 @@ _SEGMENT = _RATE * 18
 _FADE = _RATE // 5
 
 
+def authorize(payload):
+    """Consent comes from the current conversion request, never the profile library."""
+    if payload.get("authorized") is not True:
+        raise ValueError("Confirm that you have permission to use this singer's voice.")
+    return True
+
+
 def _assets():
     model = MODEL_PATH or ROOT / "Models" / _MODEL["path"]
     expected = _MODEL["size"]
@@ -48,11 +55,12 @@ def ready():
         return False
 
 
-def _input(value, name):
+def _input(value, name, *, reference=False):
     if not value or not isinstance(value, (str, os.PathLike)):
         raise ValueError(f"Choose a local {name} file.")
     path = Path(value)
-    if path.suffix.lower() not in pipeline.AUD | {".opus"} or not path.is_file():
+    allowed = pipeline.AUD | {".opus"} | (pipeline.VID if reference else set())
+    if path.suffix.lower() not in allowed or not path.is_file():
         raise ValueError(f"Choose a supported {name} file, such as WAV, MP3 or FLAC.")
     return path.resolve()
 
@@ -179,7 +187,8 @@ def _mix(vocals, backing, target, cancelled):
         args += [*pipeline.NOEXT, "-i", backing, "-filter_complex", mix, "-map", "[song]"]
     else:
         args += ["-map", "0:a:0", "-af", limiter]
-    args += ["-map_metadata", "-1", "-ar", str(_RATE), "-ac", "2", "-c:a", "libmp3lame", "-b:a", "320k"]
+    codecs = {".mp3": ["libmp3lame", "-b:a", "320k"], ".wav": ["pcm_s16le"], ".flac": ["flac"]}
+    args += ["-map_metadata", "-1", "-ar", str(_RATE), "-ac", "2", "-c:a", *codecs[target.suffix]]
     pipeline.convert(args, target, cancelled, encode=False)
 
 
@@ -187,12 +196,15 @@ def generate(base_url, settings, source_path, target, update, cancelled):
     """Convert an isolated lead, optionally mixing a separate backing track from time zero."""
     pipeline.checked(cancelled)
     source = _input(source_path, "lead vocal")
-    reference = _input(settings.get("reference"), "singer reference")
+    reference = _input(settings.get("reference"), "singer reference", reference=True)
     backing = _input(settings["backing"], "backing track") if settings.get("backing") else None
     seed = settings.get("seed")
     if seed is not None and (type(seed) is not int or not 0 <= seed < 2**32):
         raise ValueError("Choose a whole-number seed between 0 and 4294967295.")
     target = Path(target).resolve()
+    suffix = target.suffix.lower()
+    if suffix not in (".mp3", ".wav", ".flac"):
+        raise ValueError("Save the converted vocals as MP3, WAV or FLAC.")
     if target in (source, reference, backing):
         raise ValueError("Save the converted vocals to a new file.")
     exe, model = _assets()
@@ -208,8 +220,9 @@ def generate(base_url, settings, source_path, target, update, cancelled):
         update(5, "Preparing lead vocals")
         _decode(source, lead, cancelled)
         _vocals(exe, model, lead, guide, result, seed, update, cancelled)
-        update(94, "Mixing with the backing track" if backing else "Encoding vocals to MP3")
-        _mix(result, backing, tmp / "song.mp3", cancelled)
+        update(94, "Mixing with the backing track" if backing else "Encoding vocals")
+        encoded = tmp / ("song" + suffix)
+        _mix(result, backing, encoded, cancelled)
         pipeline.checked(cancelled)
-        (tmp / "song.mp3").replace(target)
-    update(100, "Vocals saved as MP3")
+        encoded.replace(target)
+    update(100, "Vocals saved as " + suffix[1:].upper())

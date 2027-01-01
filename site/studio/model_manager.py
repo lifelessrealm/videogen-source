@@ -182,6 +182,39 @@ HUNYUAN = {
                  7365943290, "5f21e98a6cb99b13b5e224abaee33929570fff7af2b6a0060001559a04ba9d72"),), _TENCENT),
 }
 
+def _ace_pack(title, variant, description, size, sha256):
+    path = f"diffusion_models/acestep_v1.5_{variant}.safetensors"
+    repo = "https://huggingface.co/Comfy-Org/ACE-Step-1.5/resolve/371bb1680f8c88d8c1083f6ffb6330d3d55bff76/"
+    return Pack("ACE-Step 1.5 " + title, "Audio", description,
+                (Artifact(path, repo + "split_files/" + path, size, sha256),),
+                "Apache 2.0 · Shares the text encoders and audio VAE from Turbo.", ("music",))
+
+
+MUSIC_MODELS = {
+    "music_base": _ace_pack("Base", "base", "50 sampling steps with guidance for more varied arrangements.",
+                            4787825604, "4177f600501a6d4bd81cadaa0abac557ffd15c54e5c8cb52053cdb24a0844d6b"),
+    "music_xl": _ace_pack("XL Turbo", "xl_turbo_bf16", "Larger 4B model with fast 8-step sampling. Uses more memory.",
+                          9974719892, "86a1afb0a1f711f0e3304ff65d874df3ae6783db683dcf982513fb9b6d14ae71"),
+    "music_xl_sft": _ace_pack("XL SFT", "xl_sft_bf16", "Fine-tuned 4B model with 50 guided steps. Uses more memory.",
+                              9974719930, "3c05ae268353b3540fb1fd7db4fd77ffbda9802ec641b624e15648e030ecf3ce"),
+    "music_xl_base": _ace_pack("XL Base", "xl_base_bf16", "4B base model with 50 guided steps. Uses more memory.",
+                               9974719930, "56bf816fc9a69a5f45635e867b2ad742e1e648eb51fadb7d124cb8332d2e0940"),
+}
+
+
+def _stem_graph(stem, size, digest):
+    repo = "https://huggingface.co/Best-Practice/spleeter-4stems-onnx/resolve/486643021f18a4d057d282fff1d11b89a30e9887/"
+    return Artifact("Stems/Spleeter4/" + stem + ".onnx", repo + stem + ".onnx", size, digest)
+
+
+SPLEETER = {
+    "vocals": _stem_graph("vocals", 39361004, "341bd47da8a0ea590178e9d342cbd6ac168cf05f0bf8ce6a62d1ef18f8358701"),
+    "drums": _stem_graph("drums", 39361003, "fe832ff1b9ea54b7d3fd8256fa464e21dbccb3cafa83d4f72d3ee2d5dc21f997"),
+    "bass": _stem_graph("bass", 39361002, "be84af108ec6a5b538d35fd5643799393c4c0bbfa21f2ea1308ca1364a076d81"),
+    "other": _stem_graph("other", 39361003, "9fa7fc4ecbe8d75f0b3c9fea65a0c8b7a32518a7c0ed55339036ad342fb8bedd"),
+}
+
+
 CATALOG = {
     "sd15": Pack("Stable Diffusion 1.5", "Image", "Image generation at 512 px. A smaller first download.", (
         Artifact("checkpoints/sd15.safetensors",
@@ -215,6 +248,10 @@ CATALOG = {
         _whisper("base", 145262807, "ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e"),)),
     "voice": Pack("Seed-VC", "Speech", "Convert an isolated performance using an authorized voice sample.", _manifest("voice")),
     "music": Pack("ACE-Step 1.5 Turbo", "Audio", "Generate original music with optional vocals.", _manifest("music")),
+    **MUSIC_MODELS,
+    "spleeter4": Pack("Spleeter · 4 stems", "Audio", "Mix or export vocals, drums, bass and other instruments separately.",
+                      tuple(SPLEETER.values()), "Deezer Spleeter · Best-Practice community ONNX conversion (Apache 2.0). "
+                      "Runs locally on CPU. Review the original weight terms before commercial use."),
     "mdx": Pack("MDX Inst HQ 3", "Audio", "Separate vocals and instrumental audio.", (
         Artifact("Stems/UVR-MDX-NET-Inst_HQ_3.onnx",
                  "https://huggingface.co/nomadkaraoke/public_uvr_models/resolve/f47f33a33c05035e6829432e3063c2e37a99263f/UVR-MDX-NET-Inst_HQ_3.onnx",

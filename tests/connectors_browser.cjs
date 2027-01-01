@@ -36,6 +36,7 @@ const web=path.resolve(__dirname,'../site/studio/web');
     if(payload.action!=='connect')return {connected:false,tools:[]};
     return {connected:true,tools:[
      {name:'list_models',schema:{type:'object'}},
+     {name:'generate_intone',schema:{type:'object',properties:{audio_id:{type:'string'}},required:['audio_id']}},
      {name:'generate_video',description:'<img src="https://invalid.example/">',
       schema:{type:'object',properties:{prompt:{type:'string'},model:{enum:['sample','other']},duration:{type:'integer'},audio:{type:'boolean'}},required:['prompt']}}
     ]};
@@ -79,6 +80,21 @@ const web=path.resolve(__dirname,'../site/studio/web');
    await p.click('#mc-close');
    await p.waitForSelector('#mc-connect',{state:'detached'});
   }
+  await p.evaluate(()=>{window.calls=[];window.openConnectors('higgsfield','Must not be sent','lip-sync')});
+  await p.click('#mc-connect');
+  await p.waitForSelector('#mc-field-0');
+  assert.equal(await p.locator('#mc-list button').count(),1);
+  assert.match(await p.textContent('#mc-list'),/intone/i);
+  assert.equal(await p.inputValue('#mc-field-0'),'');
+  await p.fill('#mc-field-0','remote-asset');
+  await p.click('.mc-compose .primary');await p.waitForSelector('.mc-confirm');
+  assert.match(await p.textContent('.mc-confirm'),/permission to use the voice and likeness/);
+  assert.deepEqual(await p.evaluate(()=>calls.at(-1).arguments),{audio_id:'remote-asset'});
+  await p.evaluate(()=>window.VGOffline=()=>true);
+  await p.click('.mc-confirm .primary');
+  assert.match(await p.textContent('#mc-status'),/Offline mode/);
+  assert(!await p.evaluate(()=>calls.some(c=>c.action==='call')));
+  await p.click('#mc-close');
   assert.deepEqual(errors,[]);
   console.log('Connector desktop-only access, provider selection, typed fields, review, explicit confirmation and safe output rendering passed.');
  }finally{await browser.close()}

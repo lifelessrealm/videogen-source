@@ -143,6 +143,8 @@ class Updater:
 
     def _idle(self):
         app = self.app
+        if getattr(app, 'portable_lock', None) and app.portable_lock.locked():
+            raise ValueError('Finish the project transfer before updating.')
         if app.current or app.models.busy or any(j['status'] in ('queued','rendering','stopping') for j in app.jobs):
             raise ValueError('Finish the queue and model downloads before updating.')
         if any(f.exists() and f.resolve().is_relative_to(app.root.resolve()/'studio')

@@ -29,6 +29,7 @@
   }
   for(const [tool,panel] of Object.entries(attachments))for(const spec of Object.values(panel))
    for(const asset of spec.items)add(asset.id,'Used in '+(labels[tool]||'an open tool')+'.');
+  for(const id of window.StudioDirector?.referencedMedia?.()||[])add(id,'Used in the music video director.');
   for(const id of window.assistantMedia?.()||[])add(id,'Used in an assistant chat or an active sequence.');
   return ids
  }

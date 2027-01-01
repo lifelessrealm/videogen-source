@@ -23,7 +23,7 @@ _REFERENCE = re.compile(r'(?:job\.|/(?:media|frame|poster)/)?([0-9a-f]{24})')
 _OUTPUTS = {
     'wan': ('.mp4',), 'h3': ('.mp4',), 'edit': ('.mp4',), 'montage': ('.mp4',),
     'image': ('.png',), 'editor': ('.mp4', '.srt'), 'narrate': ('.srt', '.mp3'),
-    'music': ('.mp3',), 'voice': ('.mp3',), 'mesh': ('.glb',),
+    'music': ('.mp3', '.flac', '.wav'), 'voice': ('.mp3', '.flac', '.wav'), 'mesh': ('.glb',),
     'faces': ('.mp4', '.png'), 'reference': ('.mp4', '.png'),
 }
 _BUSY = ('queued', 'rendering', 'stopping')

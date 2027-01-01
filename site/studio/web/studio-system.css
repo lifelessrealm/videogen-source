@@ -1,0 +1,50 @@
+.sysCard,.portableTools{border:1px solid var(--rim);border-radius:16px;background:var(--well);padding:14px;margin:14px 0;white-space:normal}
+.sysStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:12px}
+.sysMeter{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.sysCard small,.sysError{font-size:12px;line-height:1.5;color:var(--muted)}
+.sysMeter b{color:var(--text);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.sysTrack{background:var(--active);height:5px;border-radius:6px;overflow:hidden;margin-top:6px}
+.sysTrack div{background:var(--primary);height:100%;border-radius:6px}
+.sysMode{border-top:1px solid var(--line);margin-top:16px;padding:12px 0 5px;display:flex;justify-content:space-between;align-items:center;font-size:14px;cursor:pointer}
+.sysMode input{appearance:auto;accent-color:var(--edge);width:18px;height:18px}
+.sysError:not(:empty){color:var(--danger);padding-top:10px}
+#systemShortcut{width:100%;margin-top:10px;padding-block:11px}
+.vg-offline :is(#system,#systemShortcut){border-color:var(--safe);color:var(--safe)}
+.vg-offline #appUpdates{box-shadow:inset 0 -2px var(--safe)}
+#workBody .portableTools{border:1px solid var(--rim);padding:13px;margin:5px 0}
+#workBody .portableTools .stack{flex:1 1 200px}
+#workBody .projectItem .workLine,.portableTools{flex-wrap:wrap}
+#workBody .projectItem select{min-width:0;max-width:min(160px,100%)}
+#workStatus{overflow-wrap:anywhere}
+@media(max-width:640px){#workBody .projectItem .stack{flex-basis:100%}#workBody .portableTools button{flex:auto}}
+#kitLaunch span{display:none}
+@media(min-width:1100px) and (max-width:1560px){.top #projects span{max-width:90px}}
+#kitLaunch svg{width:18px;height:18px;flex:none}
+@media(min-width:1300px) and (max-width:1770px){
+ .top .right{gap:6px}
+ .top #gpu{max-width:clamp(82px,7.4vw,128px)}
+ .top #grip{min-width:10px}
+}
+@media(min-width:1850px){.right #kitLaunch{width:auto;padding:0 12px;gap:6px}#kitLaunch span{display:inline;font-size:13px}}
+@media(min-width:961px) and (max-width:1160px){.right #system{display:none}}
+@media(min-width:650px) and (max-width:850px){
+ .top #folder{display:none}
+ .top .right{gap:3px}
+ .top nav button{padding-inline:4px}
+}
+@media(min-width:650px) and (max-width:1270px){
+ .quick{gap:6px;flex-wrap:wrap;justify-content:flex-end}
+ .quick button i{display:none}
+ .quick button{font-size:12px}
+}
+
+.takeDialog{width:min(540px,94vw);overflow:auto}
+.takeDialog h2{margin-right:auto}
+.takeDialog .row{gap:10px;margin:12px 0}
+.takeDialog select{min-width:0;flex:1}
+.takeDialog button[aria-pressed]{min-width:42px;height:40px}
+.takeDialog button[aria-pressed=true]{background:var(--primary);color:#21130b}
+.takeDialog audio{width:100%;margin:5px auto 12px}
+.takeDialog .tip{overflow-wrap:anywhere;max-height:7em;overflow:auto}
+.takeDialog .row:last-child{justify-content:flex-end;flex-wrap:wrap}
+.takeDialog .primary{padding:10px 16px}

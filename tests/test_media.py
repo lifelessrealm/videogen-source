@@ -197,7 +197,7 @@ class MediaTests(unittest.TestCase):
         edit = renderer(media.pipeline, "upscale", 1)
         song = self.enqueue(model="music", assets={"source": [guide]}, prompt="instrumental")
         self.reject(model="music", prompt="test", assets={"source": [library(song)]})
-        vocals = self.enqueue(model="voice", assets={"source": [guide], "reference": [ref], "backing": [backing]})
+        vocals = self.enqueue(model="voice", authorized=True, assets={"source": [guide], "reference": [ref], "backing": [backing]})
         image = self.enqueue(model="faces", assets={"source": [photo], "reference": [alt, clip], "match": [photo]})
         video = self.enqueue(model="reference", prompt="replace the subject",
                              assets={"source": [clip], "reference": [photo, alt]})

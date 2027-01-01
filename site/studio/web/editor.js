@@ -221,7 +221,14 @@ window.StudioEditor = (() => {
     x:50,y:style==='title'?50:style==='top'?12:88,font:'Arial',size:style==='title'?8.6:5.6,
     bold:true,italic:false,outline:3,shadow:2,box:false,boxColor:'#000000',stroke:'#000000',color:'#ffffff'
   });
-  const cueStyle = cue => ({...cueDefaults(cue.style),...cue});
+  const cueStyle = cue => {
+    const next={...cueDefaults(cue.style),...cue};
+    if(!Array.isArray(next.karaoke)||next.karaoke.length!==next.text.trim().split(/\s+/).length)delete next.karaoke;
+    return next;
+  };
+  function lyricRange(cue,left,duration){
+    return cue.karaoke.map(n=>bound((n*cue.seconds-left)/duration,0,1))
+  }
   const layerDefaults = (item,audio) => ({
     trim:0,volume:100,muted:false,speed:1,fadeIn:item.fade??(audio?.15:0),fadeOut:item.fade??(audio?.15:0),
     ...(audio?{role:'dialogue',at:0,clean:false}:{look:'none'}),...item
@@ -421,7 +428,7 @@ window.StudioEditor = (() => {
         if(!res.ok)throw Error('Could not open the transcript.');
         return addSRT(await res.text());
       }
-      if(!['mp4','mp3','png'].includes(type))return notice('Choose video, audio, pictures or captions.');
+      if(!['mp4','mp3','wav','flac','png'].includes(type))return notice('Choose video, audio, pictures or captions.');
       const revision=epoch;
       const item={id:'job.'+job.id,name:job.file};
       item.seconds=bound(round(job.media?.duration||job.settings.duration||await measure(mediaURL(item),kind(item))),.1,1800);
@@ -430,7 +437,7 @@ window.StudioEditor = (() => {
     }catch(e){notice(e.message)}
   }
   function libraryPick(){
-    const items=libraryJobs().filter(j=>j.status==='done'&&['mp4','mp3','png','srt'].includes(fileExt(j)));
+    const items=libraryJobs().filter(j=>j.status==='done'&&['mp4','mp3','wav','flac','png','srt'].includes(fileExt(j)));
     dialog('Add from Library',items.length?'':'No compatible media yet. Import a file from your computer.');
     for(const job of items){
       const b=button('',()=>{$('dialog').close();addJob(job)},'libraryChoice');
@@ -487,6 +494,9 @@ window.StudioEditor = (() => {
       c.oninput=()=>{
         if(!editing){checkpoint();editing=true}
         owner.text=c.value;
+        if(owner.karaoke&&owner.karaoke.length!==owner.text.trim().split(/\s+/).length){
+          delete owner.karaoke;notice('Word count changed. This line is now a regular caption.')
+        }
         const node=captionNodes.get(owner);
         if(node)node.textContent=c.value;
         const block=document.querySelector('.tl-captions [aria-pressed=true] span');
@@ -547,6 +557,10 @@ window.StudioEditor = (() => {
       if(first<min||second<min)return notice('Place the playhead inside the selected layer.');
       checkpoint();
       const clone={...selected,at:round(position),seconds:second};
+      if(selected.karaoke){
+        clone.karaoke=lyricRange(selected,first,second);
+        selected.karaoke=lyricRange(selected,0,first);
+      }
       selected.seconds=first;
       if(audio){
         clone.trim=round(selected.trim+first*selected.speed);selected.fadeOut=0;clone.fadeIn=0;
@@ -631,7 +645,7 @@ window.StudioEditor = (() => {
       preset.dataset.style=name;styles.append(preset);
     }
     const apply=action('Apply style to all captions','copy',()=>{
-      const {text,at,seconds,...style}=clip;
+      const {text,at,seconds,karaoke,...style}=clip;
       checkpoint();
       for(const c of project.captions)Object.assign(c,style);
       render();notice('Applied to '+project.captions.length+' captions.');
@@ -643,6 +657,13 @@ window.StudioEditor = (() => {
     fillFontSelector(selector,clip);
     fontCatalog().then(()=>{if(selector.isConnected)fillFontSelector(selector,clip)});
     const browse=action('Browse & import fonts','type',()=>browseFonts(clip),'browse-fonts');
+    if(clip.karaoke){
+      box.append(el('p','tip',clip.animation==='none'?'Karaoke · Text color marks sung words. Changing the word count removes timing.':
+        'Set Animation to None to show karaoke timing.'),
+        pair(swatch('waitingColor','Upcoming words'),action('Remove timing',null,()=>{
+          checkpoint();delete clip.karaoke;render()
+        },'remove-karaoke')));
+    }
     box.append(field(clip,'text','Caption',{multiline:true}),styles,
       pair(font,numeric('size','Size · %',2,25,.2)),browse,
       pack('tl-format',checkBox(clip,'bold','Bold'),checkBox(clip,'italic','Italic'),checkBox(clip,'box','Backdrop')),
@@ -847,6 +868,10 @@ window.StudioEditor = (() => {
         });
       },'audio-tools',''),inspector());
     const select=(key,title,menu)=>field(project,key,title,{menu});
+    if(window.StudioKit)panel.append(pair(
+      action('Brand kit','type',()=>{stop();StudioKit.open('brand')},'brand'),
+      action('Social cut','film',()=>{stop();StudioKit.open('cuts')},'social')),
+      action('Lyrics & karaoke','music',()=>{stop();StudioKit.open('lyrics')},'lyrics'));
     const options=Object.fromEntries(Object.entries(presets).map(([k,v])=>[k,v[0]]));
     panel.append(select('preset','Publishing preset',options));
     const transition=select('transition','Default transition',transitions);
@@ -1154,6 +1179,15 @@ window.StudioEditor = (() => {
     }
     caption.classList.toggle('tl-chosen',cue===selected&&!playing);
     const local=now-cue.at,span=Math.min(.22,cue.seconds*.35);
+    if(cue.karaoke&&cue.animation==='none'){
+      if(!caption.childElementCount){
+        const parts=cue.text.split(/(\s+)/);
+        caption.replaceChildren(...parts.map(w=>!w||/^\s+$/.test(w)?document.createTextNode(w):el('span','tl-lyric',w)));
+      }
+      const waiting=/^#[0-9a-f]{6}$/i.test(cue.waitingColor)||cue.waitingColor==='transparent'?cue.waitingColor:'#ffffff';
+      for(let i=0;i<caption.children.length;i++)
+        caption.children[i].style.color=local+1e-6>=cue.karaoke[i]*cue.seconds?'inherit':waiting;
+    }
     const fade=playing?Math.min(1,local/span,(cue.seconds-local)/span):1;
     const p=playing?Math.min(1,local/span):1,off=1-p;
     caption.style.opacity=['rise','fade','slide','drop','zoom'].includes(cue.animation)?fade:1;
@@ -1440,6 +1474,15 @@ window.StudioEditor = (() => {
     const {duration,extent}=layout();position=bound(position,0,extent);
     const canvas=identify(el('div','tl-canvas'),'canvas');
     canvas.append(identify(el('canvas'),'pixels'));
+    if(duration&&project.logo&&/^[a-f0-9]{32}\.(?:png|jpg|jpeg|webp)$/.test(project.logo.id)){
+      const mark=identify(el('img','kitLogo'),'brand-mark'),logo=project.logo;
+      mark.src=mediaURL(logo);mark.alt='Brand logo';
+      const edges=({tr:'top right',tl:'top left',br:'bottom right',bl:'bottom left'})[logo.corner]||'top right';
+      Object.assign(mark.style,{width:bound(Number(logo.width)||14,4,35)+'%',height:'22%',objectFit:'contain',
+        objectPosition:edges,inset:'auto',opacity:bound(Number(logo.opacity)||100,5,100)/100});
+      for(const edge of edges.split(' '))mark.style[edge]='3.5%';
+      canvas.append(mark);
+    }
     const ratio={wide:16/9,tall:9/16,square:1}[project.ratio]||16/9;
     canvas.style.setProperty('--tl-ratio',ratio);
     const stage=dropTarget(pack('tl-stage',canvas));
@@ -1511,6 +1554,6 @@ window.StudioEditor = (() => {
     return save();
   }
   return {mount,intro,controls:check,isImporting:()=>upload,save,load,applyDraft,addJob,addSRT,parseSRT,payload,reset:()=>load(null),leave:stop,
-    assistantFonts,draftLayout:layout,motionAt,motionPreset,
+    assistantFonts,previewFont,draftLayout:layout,motionAt,motionPreset,lyricRange,
     referencedMedia:()=>[project,...undo,...redo].flatMap(p=>[...p.assets.visuals,...p.assets.sound].map(c=>c.id))};
 })();

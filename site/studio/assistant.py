@@ -20,7 +20,7 @@ _COLOR = "#rrggbb|transparent"
 _BUILTINS = {name.casefold(): name for name in fonts.SYSTEM + fonts.BUNDLED}
 _POINT = dict(at="number:0:100", zoom="number:100:400", x="number:0:100", y="number:0:100")
 _TARGETS = ("video|image|editor|edit|music|montage|narrate|voice|faces|reference|mesh|models|"
-            "keys|projects|library|queue|storyboard|characters|status|connectors")
+            "keys|projects|library|queue|storyboard|characters|status|connectors|director")
 # These rules also produce the model's brief, so only UI-supported fields are advertised.
 _RULES = {
     "open": dict(target=_TARGETS),
@@ -57,11 +57,17 @@ _RULES = {
     "project": dict(name="text:60"),
     "render": dict(target="video|editor|image|music|narrate|mesh"),
     "sequence": dict(source="new|last"),
+    "scene": dict(index="int:1:24", prompt="text:1200", section="text:45", cue="text:500"),
+    "director": dict(source="new|current", concept="text:900", scenes="int:1:24",
+                     preset="story|concert|travel|visualizer",
+                     style="cinema|performance|narrative|dream|animation|abstract", model="wan|h3",
+                     ratio=_RATIO, quality="draft|standard|high", export="720|hd|uhd"),
 }
 _REQUIRED = {"open": {"target"}, "clip": {"track", "index"}, "caption": {"text"}, "theme": {"mode"},
              "beat_sync": {"index", "beats"}, "smart_audio": {"index", "level"},
              "motion": {"index"}, "trim_silence": {"track", "index"},
-             "project": {"name"}, "render": {"target"}, "sequence": {"source"}}
+             "project": {"name"}, "render": {"target"}, "sequence": {"source"},
+             "scene": {"index", "prompt"}, "director": {"source", "concept", "scenes"}}
 
 
 def _schema():
@@ -91,6 +97,12 @@ Each action has "type" plus only the fields needed. Up to 12 actions. Allowed ty
 Use JSON numbers and booleans. Times are seconds unless stated. Never invent fields.
 open needs target. theme needs mode. project needs name and saves a copy. One of each per plan.
 music uses empty lyrics for instrumental. narrate speed is a percentage. speakerIndex 0 is system default.
+For a full music video, prepare a Director storyboard. For an original track start with one music step
+including prompt, bpm and duration. For the song chosen in Director omit music and use source current.
+Optionally add scene steps with distinct 1-based indexes and shot prompts within the scene count.
+Finish with one director step. Lip sync requires a separate manual cloud workflow. Do not mix in render, sequence, or other tools. The user reviews all
+shots and approves generation in Director. Never claim to have rendered anything.
+{"text":"Review the song, shots and final cut in Director.","actions":[{"type":"music","prompt":"Original instrumental, bright synths and climbing percussion","duration":20,"bpm":120},{"type":"scene","index":1,"section":"Intro","prompt":"Wide crane move above a city of glass towers at sunrise."},{"type":"director","source":"new","concept":"A courier crosses a city before dawn","scenes":4,"style":"cinema"}]}
 Mesh needs a selected picture. layout only for silhouette or hunyuan, texture only for silhouette,
 finish/rig/motion only for silhouette or Tripo, seed only for triposg or Hunyuan.
 video.duration: Wan 1..8, H3 4..10, or multiples of 5 from 10..300 for either.
@@ -337,6 +349,17 @@ def _validate_actions(items, context):
         if kind == "video":
             video.update(action)
         validated.append(action)
+    if "scene" in kinds or "director" in kinds:
+        end = items[-1]
+        if (kinds[-1] != "director" or kinds.count("director") != 1 or not end["concept"].strip()
+                or set(kinds) - {"scene", "director", "music"}):
+            raise Invalid("Use one final Director step after the music and scene prompts.")
+        new = end["source"] == "new"
+        if kinds.count("music") != int(new) or new and (kinds[0] != "music" or "prompt" not in items[0]):
+            raise Invalid("Start with one music prompt for a new track. Omit it for a current song.")
+        indexes = [a["index"] for a in items if a["type"] == "scene"]
+        if len(indexes) != len(set(indexes)) or any(i > end["scenes"] for i in indexes):
+            raise Invalid("Choose each scene at most once within the requested storyboard.")
     if video.get("prompt") and "render" in kinds and items[-1]["target"] == "editor":
         raise Invalid("Ask for a video sequence to generate, edit and export the same clip.")
     if video:

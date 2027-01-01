@@ -17,11 +17,11 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from urllib.request import HTTPSHandler, Request, build_opener
 
-from model_manager import HUNYUAN, PLANNERS, _Redirect
+from model_manager import HUNYUAN, PLANNERS, MUSIC_MODELS, _Redirect
 import tripo
 
 
-_COMFY = {"wan", "h3", "reference", "music", *HUNYUAN, "sd15", "sdxl", "realesrgan"}
+_COMFY = {"wan", "h3", "reference", "music", *MUSIC_MODELS, *HUNYUAN, "sd15", "sdxl", "realesrgan"}
 _COMFY_VERSION = "0.50.0"
 _COMFY_SOURCE = (
     f"https://codeload.github.com/Comfy-Org/ComfyUI/zip/refs/tags/v{_COMFY_VERSION}",
@@ -41,6 +41,7 @@ _PACKAGES = {
     "faces": (_ORT, "onnx==1.20.1", "opencv-python-headless==4.13.0.92"),
     "u2netp": (_ORT,),
     "mdx": (_ORT,),
+    "spleeter4": (_ORT,),
     **dict.fromkeys(PLANNERS, ("transformers==4.57.6", _TORCH)),
     "whisper_tiny": _WHISPER,
     "whisper_base": _WHISPER,
@@ -49,6 +50,7 @@ _MODULES = {
     "faces": ("onnxruntime", "onnx", "cv2"),
     "u2netp": ("onnxruntime",),
     "mdx": ("onnxruntime",),
+    "spleeter4": ("onnxruntime",),
     **dict.fromkeys(PLANNERS, ("transformers", "torch")),
     "whisper_tiny": ("whisper", "torch"),
     "whisper_base": ("whisper", "torch"),
@@ -164,7 +166,7 @@ class Runtime:
         yield self.core / ("Lib/site-packages" if os.name == "nt" else "lib/python3.12/site-packages")
         # The previous Windows installer used an embedded 3.13 runtime. Loading
         # its native wheels in a 3.12 environment would crash or fail to import.
-        if (key in ("faces", "mdx", "u2netp") and self.legacy.is_file()
+        if (key in ("faces", "mdx", "spleeter4", "u2netp") and self.legacy.is_file()
                 and Path(sys.executable).resolve() == self.legacy.resolve()):
             yield self.root / "Packages" / "Faces"
 
