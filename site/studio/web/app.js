@@ -82,14 +82,14 @@ document.addEventListener('keydown',e=>{
 },true);
 syncNavigation();
 function openView(which){
- if(which==='library'){StudioCreative.leave();StudioEditor.leave?.()}
+ if(which==='library'){if(tool==='music')SongPlayer.leave();StudioCreative.leave();StudioEditor.leave?.()}
  if(which==='create'&&$('create').dataset.lastTool!==tool){
   $('create').dataset.lastTool=tool;
   $('extra').scrollTop=$('videoFields').scrollTop=$('viewer').parentElement.scrollTop=0
  }
  $('createView').setAttribute('aria-pressed',which==='create');$('libView').setAttribute('aria-pressed',which==='library');
  view=which;syncNavigation();if(which==='library')$('screen').querySelectorAll('video,audio').forEach(e=>e.pause());$('create').hidden=which!=='create';$('library').hidden=which==='create';$('createView').classList.toggle('on',which==='create');$('libView').classList.toggle('on',which==='library');
- if(which==='library')library();window.scrollTo(0,0)
+ if(which==='library')library();else if(tool==='music')SongPlayer.sync();window.scrollTo(0,0)
 }
 function dimensions(q){return sizes[q==='high'&&model()==='h3'?'h3':q][['wide','tall','square'].indexOf(ratio)]}
 function controls(){
@@ -109,7 +109,7 @@ function controls(){
  const needsModel=online&&state.ready&&!state.available[key]&&!['editor','narrate','image','montage','edit'].includes(key);
  $('go').dataset.setup=String(!!needsModel);
  $('go').disabled=!!(sending||!online||!state.ready||(!state.available[key]&&!needsModel)||(tool!=='video'&&!customReady&&!needsModel));
- const action=['image','narrate'].includes(tool)?StudioCreative.label?.(tool):'';
+ const action=tool==='music'?StudioMusic.label():['image','narrate'].includes(tool)?StudioCreative.label?.(tool):'';
  $('goText').textContent=sending?importLabel||'Adding to queue…':!online?'Connecting…':state.error?'Engine offline':!state.ready?'Starting engine…':needsModel?state.installing?'View installation':'Choose models':!state.available[key]?'Awaiting setup':count?'Add to queue ('+count+' active)':action||notes[tool][3];
 }
 function linkedVideo(){
@@ -162,7 +162,7 @@ async function submit(){
  payload={...VideoTuning.read(),model:model(),export:$('exportSize').value,shots:$('shots').value,extend:linkedVideo(),prompt:$('prompt').value,negative:$('negative').value,duration:+$('duration').value,steps:+$('steps').value,quality:$('quality').value,ratio,seed:$('seed').value===''?null:+$('seed').value,audio:$('audio').checked,image:frame,reuse};
  }
  sending=true;controls();
- try{if(tool!=='video')payload=await toolPayload(tool);payload.project=window.projectId||'';const result=tool==='music'?await StudioMusic.render(payload):await api('render',payload);active=result.id;showScenes=false;await refresh();$('screen').scrollIntoView({block:'nearest',behavior:'smooth'});return true}catch(err){notice(err.message)}finally{sending=false;importLabel='';controls()}
+ try{if(tool!=='video')payload=await toolPayload(tool);payload.project=window.projectId||'';const result=tool==='music'?await StudioMusic.render(payload):await api('render',payload);active=result.id;showScenes=false;await refresh();$(tool==='music'?'songDock':'screen').scrollIntoView({block:'nearest',behavior:'smooth'});return true}catch(err){notice(err.message)}finally{sending=false;importLabel='';controls()}
 }
 
 
@@ -182,6 +182,15 @@ function card(j,index){
  return b
 }
 function stage(j){
+ if(tool==='music'){
+  if(disposeMesh){disposeMesh();disposeMesh=null}
+  if($('screen').childElementCount){
+   $('screen').querySelectorAll('audio,video').forEach(n=>n.pause());
+   $('screen').replaceChildren();$('nextSteps').replaceChildren();prev=''
+  }
+  if(view==='create')SongPlayer.sync();
+  return
+ }
  const screen=$('screen'),cap=$('caption');
  const scene=!j&&tool==='video';
  $('reuse').hidden=!j;$('download').hidden=j?.status!=='done';$('tag').hidden=!!j||scene;
@@ -328,6 +337,7 @@ function paint(){
  $('system').classList.toggle('ready',state.ready&&online);$('gpu').textContent=!online?'Disconnected':state.error?'Engine offline':state.ready?state.gpu:'Starting ComfyUI…';
  if(view==='library')library();
  stage(getJob());
+ if(tool==='music')return;
  const visible=recentJobs();
  if(tool!=='video'){const id=JSON.stringify([tool,active,visible.filter(j=>active||j.settings.model===tool).slice(0,6)]);if(recent!==id){recent=id;toolShelf()}return}
  const scenes=showScenes||!visible.length, marker=JSON.stringify([scenes,starter,active,visible.slice(0,4)]);
@@ -412,4 +422,4 @@ $('dialog').onclose=()=>$('about').replaceChildren();
 $('dismiss').onclick=()=>$('dialog').close();
 $('quit').onclick=()=>state.jobs.some(live)?notice('Finish or cancel your queued jobs first.'):dialog('Quit Video Gen?','Your library stays on disk. This stops ComfyUI and releases GPU memory.',true);
 $('confirm').onclick=async()=>{try{await saveBeforeClose();await api('quit',{});stopped=true;$('dialog').close();document.body.replaceChildren(el('div','empty','Video Gen is closed. You can close this window.'));window.close()}catch(e){$('dialog').close();notice(e.message)}};
-initTools();initWorkspace();changeModel();stage(null);refresh();setInterval(refresh,1600);
+initTools();SongPlayer.mount($('songDock'));initWorkspace();changeModel();stage(null);refresh();setInterval(refresh,1600);

@@ -266,8 +266,15 @@
    verify(m.seed===undefined||(!built&&method!=='triposr'),'This method has no seed setting.');
   }
   if(edits.music){
+   // Assistant lyrics start in Text. Explicit arrangements always remain protected.
    verify(before.music.musicOperation!=='remix','Switch Music Studio to a generation session before changing song settings.');
-   verify(before.music.musicMode!=='advanced'||edits.music.lyrics===undefined,'Your lyrics are arranged in sections. Switch Music Studio to Simple to change the lyrics with Assistant.');
+   if(edits.music.lyrics!==undefined){
+    const parts=before.music.sections||[];
+    const pristine=parts.length===2&&parts[0].type==='Verse'&&parts[1].type==='Chorus'&&
+     parts.every(p=>!p.lyrics&&!p.direction&&p.repeat===1&&p.vocalStyle==='auto'&&p.delivery==='auto');
+    verify(before.music.musicMode!=='advanced'||pristine,'Your lyrics are arranged in sections. Switch Lyrics to Text to change the lyrics with Assistant.');
+    edits.music.musicMode='simple'
+   }
   }
   const v=edits.video;
   if(v){
@@ -759,7 +766,7 @@
    target==='image'?[s.image.checkpoint,s.image.prompt]:
    target==='music'?[mix?'Mix a recording':[
      drafts.music.musicModel?.selectedOptions[0]?.textContent||'ACE-Step',m.musicOperation||'generate',m.duration+' s',m.bpm+' BPM',takes+' take'+(takes===1?'':'s')].join(' · '),
-    m.prompt,mix?'':m.musicMode==='advanced'&&m.sections?.length?JSON.stringify(m.sections,null,2):m.lyrics||'Instrumental',
+    m.prompt,mix?'':m.musicMode==='advanced'?(m.sections?.length?JSON.stringify(m.sections,null,2):'Instrumental'):m.lyrics||'Instrumental',
     [m.vocalStyle,m.delivery,m.separator,m.stem,m.format].filter(Boolean).join(' · '),
     s.guide?'Source recording · '+s.guide.name:'',s.backing?'Backing · '+s.backing.name:'',
     s.singer?'Singer · '+s.singer.name+' · Only proceed with permission to use this voice.':'']:

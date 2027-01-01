@@ -59,6 +59,7 @@ function switchTool(key,clear=true){
  if(sending)return notice('Wait for the import to finish.');
  if(tool==='narrate'||tool==='image')StudioCreative.leave();
  if(tool==='editor')StudioEditor.leave?.();
+ if(tool==='music'&&key!=='music'){SongPlayer.leave();$('songTools').replaceChildren()}
  tool=key;
  document.body.dataset.tool=key;
  for(const b of $('tools').children)b.setAttribute('aria-pressed',b.dataset.tool===tool);
@@ -68,7 +69,8 @@ function switchTool(key,clear=true){
  else if(key==='image'||key==='narrate')StudioCreative.mount(key);
  else if(key!=='video'){
   if(!toolPanels[key])buildPanel(key);
-  $('extra').replaceChildren(toolPanels[key])
+  $('extra').replaceChildren(toolPanels[key]);
+  if(key==='music')StudioMusic.activate()
  }
  if(clear){active=null;showScenes=key==='video';prev='';recent=''}
  openView('create');paint();
@@ -124,8 +126,6 @@ function buildPanel(k){
   info('Both methods keep the soundtrack. For tall footage, 4K exports at 2160 × 3840.')
  }else if(k==='music'){
   StudioMusic.mount({panel,field,row,select,number,optional,seed,attach});
-  const compare=button('Compare takes',compareTakes,'small compareTakes');compare.id='compareTakes';
-  panel.append(compare);
  }else if(k==='montage'){
   attach('soundtrack','Song','audio');attach('visuals','Photos & clips in play order','visual',32);
   row(select('beats','Cut every','4',{1:'1 beat',2:'2 beats',4:'4 beats',8:'8 beats',16:'16 beats'}),number('bpm','BPM · 0 for auto',0,0,240));
@@ -182,7 +182,7 @@ function buildPanel(k){
  if(k==='music'||k==='montage'){
   const open=button('Music video director',()=>window.StudioDirector.open(),'small directorEntry');
   open.prepend(glyph('montage'));open.setAttribute('aria-haspopup','dialog');
-  if(k==='montage')panel.prepend(open);else panel.append(open)
+  if(k==='montage')panel.prepend(open);else StudioMusic.addDirector(open)
  }
  window.StudioKit?.attach(k,panel)
 }
@@ -264,7 +264,7 @@ async function toolPayload(k){
  for(const [name,c] of Object.entries(drafts[k])){
   if(k==='mesh'&&c.closest('[hidden]'))continue;
   if(!c.checkValidity()||(['prompt','duration','steps','bpm'].includes(name)&&!c.value.trim()&&!(k==='montage'&&name==='bpm'))){
-   if(c.closest('details'))c.closest('details').open=true;
+   for(let parent=c.closest('details');parent;parent=parent.parentElement?.closest('details'))parent.open=true;
    c.focus();throw Error('Check the '+(c.labels?.[0]?.textContent||name)+' field.')
   }
   s[name]=c.type==='number'||['beats','strength'].includes(name)?c.value===''?(name==='bpm'?0:null):+c.value:c.value
@@ -364,7 +364,7 @@ function soundArt(box,seed=0){
  box.append(art)
 }
 function songIdea(index){
- const [,key,prompt,bpm,scale]=songs[index];drafts.music.prompt.value=prompt;drafts.music.bpm.value=bpm;drafts.music.keyscale.value=scale;controls();drafts.music.prompt.focus();notice('Loaded style, key and tempo.')
+ const [,key,prompt,bpm,scale]=songs[index];drafts.music.prompt.value=prompt;drafts.music.bpm.value=bpm;drafts.music.keyscale.value=scale;controls();draftChanged();drafts.music.prompt.focus();notice('Loaded style, key and tempo.')
 }
 function toolIntro(){
  if(tool==='editor')return StudioEditor.intro();
@@ -380,7 +380,7 @@ function toolIntro(){
   const p=el(kind);p.src=a.url;p.controls=true;p.preload='metadata';p.alt=a.name;
   screen.append(p);$('tag').textContent='Source preview';return
  }
- if(['voice','music'].includes(tool))soundArt(screen,tool==='music'?1:5);
+ if(tool==='voice')soundArt(screen,5);
  else{
   const art=el('div','toolArt '+tool);
   if(['edit','montage'].includes(tool)){
@@ -393,15 +393,11 @@ function toolIntro(){
 function toolShelf(){
  if(!active&&tool==='editor')return;
  if(!active&&(tool==='image'||tool==='narrate'))return StudioCreative.shelf(tool);
- const musical=tool==='music'&&!active;
  const media=active?recentJobs():recentJobs().filter(j=>j.settings.model===tool);
- $('shelfSwitch').hidden=musical||!media.length;
+ $('shelfSwitch').hidden=!media.length;
  $('shelfSwitch').replaceChildren('View library',glyph('arrow'));
- $('shelfTitle').textContent=musical?'Song starters':media.length?'Recent projects':'More tools';
- if(musical)$('strip').replaceChildren(...songs.map(([name,k],i)=>{
-  const b=button('',()=>songIdea(i),'card');const box=el('div','frame');let img=el('img');img.src='/'+k+'.jpg';img.alt='';box.append(img,el('span','',songs[i][3]+' BPM'));b.append(box,el('strong','',name));return b
- }));
- else if(media.length)$('strip').replaceChildren(...media.slice(0,4).map(mediaCard));
+ $('shelfTitle').textContent=media.length?'Recent projects':'More tools';
+ if(media.length)$('strip').replaceChildren(...media.slice(0,4).map(mediaCard));
  else $('strip').replaceChildren(...({edit:['video','montage','faces','reference'],montage:['music','video','voice','edit'],voice:['music','montage','video','edit'],faces:['reference','edit','montage','mesh'],reference:['faces','video','edit','mesh'],mesh:['video','reference','edit','faces'],music:['montage','voice','video','edit']})[tool].map(k=>{
   const b=button(notes[k][0],()=>switchTool(k),'related');b.prepend(glyph(notes[k][2]));return b
  }))
@@ -432,7 +428,12 @@ function compareTakes(initial){
   detail.textContent=job.file+' · '+(job.settings.prompt||'Instrumental')
  }
  function selected(){return jobs.find(j=>j.id===rows[current].select.value)}
- const a=jobs.includes(initial)?initial:jobs[0];
+ const a=jobs.find(j=>j.id===initial?.id)||jobs[0];
+ function available(){
+  const job=state.jobs.find(j=>j.id===selected().id&&j.status==='done'&&!j.hiddenLibrary);
+  if(!job)notice('This take is no longer available.');
+  return job
+ }
  const b=jobs.find(j=>j!==a&&j.settings.prompt===a.settings.prompt)||jobs.find(j=>j!==a);
  for(const [i,job] of [a,b].entries()){
   const letter=i?'B':'A',select=el('select');
@@ -443,10 +444,17 @@ function compareTakes(initial){
   rows.push({toggle,select});dialog.append(line(toggle,select))
  }
  dialog.append(player,detail,line(button('Use in mixer',()=>{
-  const job=selected();dialog.close();sendAsset(job,'music','source');
+  const job=available();dialog.close();if(!job)return;
+  // A new source must not silently inherit another singer's permission.
+  sendAsset(job,'music','source');
+  const voice=$('music-authorized');voice.checked=false;
+  if(attachments.music.reference.items.length||attachments.music.backing.items.length){
+   voice.closest('details').open=true;
+   notice('Check the singer and backing track for this mix.')
+  }
   const op=drafts.music.musicOperation;op.value='remix';op.dispatchEvent(new Event('change',{bubbles:true}));
   controls();draftChanged()
- },'small'),button('Make music video',()=>{const j=selected();dialog.close();window.StudioDirector.open(j)},'primary')));
+ },'small'),button('Make music video',()=>{const j=available();dialog.close();if(j)window.StudioDirector.open(j)},'primary')));
  document.querySelectorAll('audio,video').forEach(n=>n.pause());
  dialog.onclose=()=>{sequence++;player.pause();player.removeAttribute('src');player.load();dialog.remove()};
  document.body.append(dialog);choose(0);dialog.showModal()

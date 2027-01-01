@@ -624,8 +624,26 @@ window.StudioKit=(()=>{
    }
    const text=input('Paste lyrics you have permission to use','',12000,'textarea');
    const source=row(),status=tip('Section labels such as [Chorus] are skipped. Leave lyrics blank to use the recognized words.');
-   const availableLyrics=draft.assets.sound.map(a=>jobs().find(j=>'job.'+j.id===a.id)?.settings?.lyrics).find(Boolean)||drafts.music?.lyrics?.value;
-   if(availableLyrics)source.append(buttonFor('Use Music lyrics',()=>{text.value=availableLyrics;invalidate()}));
+   // Prefer the exact take on the timeline, even after edits to the Music draft.
+   const musicJobs=new Map(jobs().filter(j=>j.settings?.model==='music').map(j=>['job.'+j.id,j]));
+   const options=[];
+   const offer=(name,value)=>{
+     if(typeof value==='string'&&lyricLines(value).length&&!options.some(o=>o.value===value))options.push({name,value})
+   };
+   for(const item of draft.assets.sound){
+     const job=musicJobs.get(item.id);
+     if(job)offer(item.name,StudioMusic.words(job.settings))
+   }
+   if(drafts.music)offer('Current Music draft',StudioMusic.words());
+   if(options.length){
+     const chosen=select(Object.fromEntries(options.map((o,i)=>[i,o.name])));
+     if(options.length>1)source.append(field('Lyrics from',chosen));
+     source.append(buttonFor('Use Music lyrics',()=>{
+       const value=options[+chosen.value].value;
+       if(value.length>text.maxLength)throw Error('Shorten the lyrics in Music before copying them.');
+       text.value=value;invalidate()
+     }))
+   }
    const start=number(0,0,1800,.01),end=number(+duration.toFixed(2),0,1800,.01);
    const mode=select({sync:'Word timings · Local Whisper or SRT',estimate:'Estimate · Evenly spaced words'});
    const controls=pane('kitList'),review=pane('kitList');

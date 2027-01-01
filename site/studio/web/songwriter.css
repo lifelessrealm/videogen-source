@@ -1,0 +1,141 @@
+/* Songwriter owns the work area only while Music is open. The shared project,
+   model setup and generate controls keep their keyboard and queue behavior. */
+body:not([data-tool=music]) :is(#songDock,#songTools),body[data-tool=music] #create>.preview{display:none}
+body[data-tool=music] #create{--sw-gap:clamp(10px,1.4vh,18px);gap:var(--sw-gap);align-items:stretch}
+body[data-tool=music] #create>.panel {
+ display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr);
+ gap:0 16px;min-width:0;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;
+ backdrop-filter:none;overflow:visible
+}
+body[data-tool=music] #create>.panel::before{display:none}
+body[data-tool=music] .panel .heading{grid-area:1/1;min-width:0;margin:0;gap:8px;display:flex}
+body[data-tool=music] #heading{font-size:14px;letter-spacing:0;color:var(--muted);font-weight:500}
+body[data-tool=music] #heading:after{content:"/";margin-left:10px;color:var(--dim)}
+body[data-tool=music] #reset{margin:0;font-size:0;gap:0;flex:none;width:32px;height:32px;padding:0}
+body[data-tool=music] #songTools{flex:1;min-width:0}
+.swToolbar,.swHistory,.swTitle,.swTakes,.swChoices,.swStarters{display:flex;align-items:center;gap:8px;min-width:0}
+.swToolbar .swOperation{margin-right:auto;min-width:0}
+.swToolbar .swOperation label,.swText>label,.swTakes>.select{display:none}
+.swToolbar .swOperation .select{border:0;background:none;box-shadow:none}
+.swToolbar .swOperation select{font-size:clamp(18px,1.58vw,24px);padding:0 24px 0 2px;font-weight:680;letter-spacing:-.65px;height:38px;color:var(--fg)}
+.swToolbar .swOperation .select i{right:3px}
+.swToolbar .swOperation .select:hover{background:var(--surface)}
+.swHistory{gap:2px}
+.swToolbar .swIcon{width:32px;height:32px;color:var(--muted);border-radius:9px}
+.swToolbar .swIcon:enabled:hover{color:var(--fg);background:var(--raised)}
+.swToolbar .swIcon i{width:17px;height:17px}
+.swToolbar .directorEntry{white-space:nowrap;flex:none;background:transparent;border:0;font-size:13px;padding:7px 10px}
+.swToolbar .directorEntry:hover{background:var(--raised)}
+body[data-tool=music] .panel .submit{display:contents}
+body[data-tool=music] #go{grid-area:1/2;min-width:155px;min-height:42px;width:auto;border-radius:13px;gap:8px;padding:7px 18px;font-size:14px}
+body[data-tool=music] #go i{width:18px;height:18px}
+body[data-tool=music] #info{display:none}
+body[data-tool=music] #warning{grid-area:2/1/3/-1;margin:7px 0 0;padding:6px 12px}
+body[data-tool=music] .panel #extra{grid-area:3/1/4/-1;padding:0;margin:var(--sw-gap) 0 0;overflow:visible;min-width:0;min-height:0}
+#extra .msPanel{
+ container-type:normal;display:grid;grid-template-columns:clamp(326px,34%,540px) minmax(0,1fr);
+ grid-template-rows:minmax(0,1fr);gap:var(--sw-gap);height:100%;min-height:0;
+ --sw-pad:clamp(15px,1.4vw,26px);--sw-space:clamp(10px,1.72vh,19px);
+ --height:clamp(36px,4.6vh,46px);--radius:11px
+}
+.swSound,.swLyrics{padding:var(--sw-pad);min-height:0;border-radius:clamp(17px,1.45vw,24px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding:var(--sw-pad)}
+.swSound{container:sound / inline-size}
+.swLyrics{display:flex;flex-direction:column;gap:var(--sw-space)}
+.swSetup,.swSource,.swMix{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sw-space);align-content:start}
+.swExtras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.swExtras .swMix{display:contents}
+.swExtras details[open]{grid-column:1/-1}
+#extra .swExtras .more:not([open])>summary{font-size:12.5px;padding:7px 9px;gap:6px}
+#extra .swExtras .more:not([open])>summary i:first-child{display:none}
+#extra .swExtras .more>summary.swLoaded{color:var(--accent);background:var(--tint)}
+@container sound (max-width:305px){
+ .swExtras{grid-template-columns:minmax(0,1fr)}
+}
+.swSetup>*,.swMix>*,.swSource>*{min-width:0}
+.swTitle{min-height:32px;gap:9px;flex-shrink:0}
+.swTitle h2{color:var(--fg);font-size:clamp(16px,1.22vw,20px);font-weight:650;letter-spacing:-.4px}
+.swTitle>i{color:var(--accent);width:18px;height:18px}
+.swInspire{margin-left:auto;gap:6px;padding:6px 0 6px 6px;font-size:13px;color:var(--accent);font-weight:580}
+.swInspire i{width:16px;height:16px}
+.swInspire:hover{color:var(--fg)}
+.msPanel .msModes{margin-left:auto;border-radius:11px;gap:3px;padding:3px}
+.msPanel .msMode{font-size:13px;min-height:29px;padding:3px 12px;border-radius:8px;font-weight:500}
+.msPanel .msMode[aria-pressed=true]{color:var(--fg);background:var(--raised);box-shadow:0 1px 4px #0001;font-weight:600}
+#extra .swSetup label,.swMix label{font-size:13px;font-weight:550;margin-bottom:6px}
+#extra .swSetup .msFader label{font-size:12px;margin:0}
+#extra .swSetup :is(select,input:not([type=range],[type=checkbox])),#extra .swMix select{font-size:14px;padding-inline:11px}
+#extra .swSetup select,#extra .swMix select{padding-right:26px}
+#extra .swSetup .select i,#extra .swMix .select i{right:9px;width:14px}
+#extra .swSetup .two,.swTime{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.swTime{grid-template-columns:minmax(0,.8fr) minmax(0,1.36fr) minmax(0,.9fr)}
+#extra #music-prompt{min-height:70px;height:clamp(76px,10.2vh,145px);resize:vertical;padding:10px 12px;font-size:14px;line-height:1.5;display:block}
+.swStarters{flex-wrap:wrap;gap:6px;margin-top:-2px}
+.msPanel .swStarters .msButton{font-size:12px;padding:5px 10px;min-height:29px;border-radius:99px;color:var(--muted);background:var(--well)}
+.msPanel .swStarters .msButton[aria-pressed=true],.msPanel .swStarters .msButton:hover{color:var(--accent);background:var(--tint);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.swTakes{justify-content:space-between}
+#extra .swTakes label{margin:0}
+.swChoices{background:var(--well);border:1px solid var(--outline);border-radius:11px;gap:2px;padding:3px}
+.swChoice{font-size:13px;width:35px;height:27px;color:var(--muted);border-radius:7px}
+.swChoice:hover{background:var(--surface)}
+.swChoice[aria-pressed=true]{background:var(--tint);color:var(--accent);font-weight:650}
+#extra .msPanel .more{margin:0;padding:0;border:0}
+#extra .msPanel .more>summary{border:1px solid var(--line);padding:8px 11px;border-radius:11px;min-height:38px;display:flex;align-items:center;gap:10px;color:var(--text);font-size:13px}
+#extra .msPanel .more[open]>summary{color:var(--accent);background:var(--tint)}
+#extra .msPanel .more>summary:hover{background:var(--raised)}
+#extra .msPanel .more>summary i{width:16px;height:16px}
+#extra .msPanel .more>summary i:last-child{margin-left:auto}
+#extra .msPanel .swSettings>summary{background:var(--surface);border-color:var(--outline)}
+#extra .swSettings>summary span{flex:1;text-align:center}
+#extra .msPanel .more[open]>:not(summary){margin-top:12px}
+#extra .swMix .msFader input[type=number]{padding-inline:4px;font-size:13px}
+.swText{display:flex;flex-direction:column;flex:1;gap:12px;min-height:0}
+#extra .swText #music-lyrics{flex:1;padding:16px;min-height:96px;font-size:15px;line-height:1.7;resize:none}
+.swText .tip{display:flex;justify-content:space-between;gap:10px;color:var(--muted)}
+.swText .tip span{white-space:nowrap}
+.swFullMix{margin:0 auto;width:100%;max-width:840px}
+@container sound (max-width:325px){
+ #extra .swSetup :is(input,select){font-size:13px;padding-left:8px}
+ #extra .swSetup .two,.swTime{gap:8px}
+ .msPanel .swStarters .msButton{font-size:11.5px;padding:4px 8px}
+}
+@media(min-width:961px) and (min-height:631px){
+ :root body[data-tool=music] #create{grid-template-columns:clamp(80px,5.5vw,102px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ body[data-tool=music] #tools{grid-row:1/3}
+ body[data-tool=music] #create>.panel{grid-area:1/2}
+ body[data-tool=music] #songDock{grid-area:2/2}
+}
+@media(min-width:650px) and (max-width:960px),(min-width:650px) and (max-height:630px){
+ :root body[data-tool=music] #create{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ body[data-tool=music] #create>.panel{grid-area:2/1}
+ body[data-tool=music] #songDock{grid-area:3/1}
+}
+@media(min-width:650px){
+ :root.nav-hidden body[data-tool=music] #create{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ :root.nav-hidden body[data-tool=music] #create>.panel{grid-area:1/1}
+ :root.nav-hidden body[data-tool=music] #songDock{grid-area:2/1}
+}
+@media(max-width:1100px),(max-height:760px){
+ #extra .msPanel{--sw-pad:14px;--sw-space:11px;--height:35px}
+ body[data-tool=music] #go{min-height:38px}
+ body[data-tool=music] #create>.panel{column-gap:10px}
+ #extra .swSetup label{margin-bottom:4px}
+}
+@media(max-width:980px),(min-width:1280px) and (max-width:1480px){
+ .swToolbar .directorEntry{font-size:0;gap:0;padding:6px}
+}
+@media(max-width:820px){
+ #extra .msPanel{grid-template-columns:minmax(264px,42%) minmax(0,1fr);--sw-pad:11px}
+ #extra .swSetup label{font-size:12px}
+ #extra .swSetup .select i{right:6px}
+ #extra .swSetup select{padding-right:21px}
+ .msPanel .msMode{font-size:12px;padding:3px 8px}
+}
+@media(max-width:649px){
+ body[data-tool=music] #create{grid-template-columns:minmax(0,1fr)}
+ body[data-tool=music] #create>.panel{grid-area:auto;grid-template-columns:1fr;grid-template-rows:auto auto auto auto}
+ body[data-tool=music] #heading{display:none}
+ body[data-tool=music] #go{grid-area:4/1;margin-top:10px}
+ #extra .msPanel{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;height:auto}
+ .swLyrics{height:480px}
+ body[data-tool=music] #songDock{position:sticky;bottom:6px;z-index:3}
+}

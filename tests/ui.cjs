@@ -131,7 +131,7 @@ async function checkUI(page) {
   assert.ok(payload.extend && !payload.image);
 
   await tool('music');
-  await page.locator('#strip .card').first().click();
+  await page.locator('.swStarters button').first().click();
   assert.ok(await page.inputValue('#music-prompt'));
   // A short silent PCM file exercises local media previews without a codec pack.
   const wav = Buffer.alloc(44 + 800);
@@ -147,8 +147,9 @@ async function checkUI(page) {
   wav.writeUInt16LE(16, 34);
   wav.write('data', 36);
   wav.writeUInt32LE(wav.length - 44, 40);
+  await click('.swGuide summary');
   await page.setInputFiles('#music-source', {name:'guide.wav', mimeType:'audio/wav', buffer:wav});
-  await page.waitForFunction(() => document.querySelector('#screen audio')?.duration > 0);
+  await page.waitForFunction(() => document.querySelector('#songAudio')?.duration > 0);
   await click('#music-source + .assetList .move');
   await tool('mesh');
   await page.setInputFiles('#mesh-source', path.join(web, 'bloom.jpg'));
