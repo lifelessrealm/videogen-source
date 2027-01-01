@@ -33,6 +33,9 @@ async function mockStudio(route) {
     return route.fulfill({ status: 403 });
   }
   if (pathname === '/api/state') return route.fulfill({ json: state });
+  if (pathname === '/api/projects' && request.postDataJSON().action === 'profiles') {
+    return route.fulfill({ json: {items: []} });
+  }
   if (pathname === '/api/system') {
     const input=request.postDataJSON();
     if(input.action==='offline')state.offline=input.enabled;
@@ -165,7 +168,30 @@ async function checkUI(page) {
     await page.setViewportSize({ width, height });
     for (const name of tools) {
       await tool(name);
-      await visible(name === 'video' ? '#videoFields' : '#extra .fields');
+      if (name === 'montage') {
+        const embedded = '#create > #mv-director.mv-embedded[open]';
+        await visible(embedded);
+        assert.ok(await page.isHidden('#extra .fields'));
+        assert.equal(await page.evaluate(() => StudioDirector.save().active), true);
+        await fits(`${width}px Director Studio`);
+        await click('#mv-close');
+        await visible('#extra .fields');
+        assert.ok(!await page.evaluate(() => StudioDirector.save().active));
+        await page.selectOption('#montage-beats', '8');
+        await click('#extra .directorEntry');
+        await visible(embedded);
+        await click('#libView');
+        await visible('#library');
+        await click('#createView');
+        await visible(embedded);
+        await click('#mv-close');
+        assert.equal(await page.inputValue('#montage-beats'), '8');
+        await click('#extra .directorEntry');
+        await visible(embedded);
+      } else {
+        await visible(name === 'video' ? '#videoFields' : '#extra .fields');
+        assert.ok(await page.isHidden('#create > #mv-director.mv-embedded[open]'));
+      }
       await fits(`${width}px ${name}`);
     }
     await click('#libView');

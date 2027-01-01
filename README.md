@@ -2,14 +2,17 @@
 
 [Download for Windows and macOS](https://videogen.fun/) · [Report a bug](https://github.com/lifelessrealm/videogen-source/issues/new) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
-Desktop source for **Video Gen 3.3.13**, a local-first creative studio. Bring your existing clips into the timeline, animate captions, generate images, video, music, narration and 3D assets, or ask Studio Assistant to plan an edit. Choose the models and storage location in Settings. Local editing works independently of paid API accounts.
+Desktop source for **Video Gen 3.3.14**, a local-first creative studio. Bring your existing clips into the timeline, animate captions, generate images, video, music, narration and 3D assets, or ask Studio Assistant to plan an edit. Choose the models and storage location in Settings. Local editing works independently of paid API accounts.
 
-## What’s new in 3.3.13
+## What’s new in 3.3.14
+
+* **Director Studio** puts the song, preview and scene strip in one workspace. Plan from a prompt, preview a scene against its lyric cue, choose a camera move or rearrange shots without shifting the lyrics. Send the cut to Timeline with editable subtitles.
+* **Quick montage** keeps the existing workflow for cutting your clips to a beat. You can switch back without losing your clip order.
+
+## Recent updates
 
 * **Vocal Studio** puts the lead vocal beside a singer sample. Select a saved singer, switch backing music on or off, and compare your original with the conversion at the same point. Export MP3, WAV or FLAC.
 * **Separate vocals** opens the Audio tool to isolate a lead or instrumental. Send the finished stem straight back to Voice.
-
-## Recent updates
 
 * **Swap Studio** puts the original, up to 12 references and optional group matching alongside the preview. Compare finished renders with a draggable divider, zoom in, scrub clips and send results to the timeline.
 * **Apple silicon setup** detects a translated launch and prepares native tools when an older Intel runtime is still installed. For this repair, quit Video Gen and replace Video Gen.app with the full Mac download. Keep your Application Support folder. The in-app updater updates the studio code only.

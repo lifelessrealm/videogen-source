@@ -1,3 +1,8 @@
+Director Studio
+* Open Music video to start with a song prompt, a Music Studio arrangement or an existing track. Choose Film, Neon or Mono and plan up to 24 scenes. Quick montage is one click away.
+* Scrub the song waveform, preview lyric cues, change camera direction and rearrange shots without moving the lyrics. Lock favorite takes and review each render before it enters the queue.
+* Export the video or send the scenes, song and optional subtitles to Timeline for editing.
+
 Vocal Studio
 * Open Voice to compare the lead vocal and singer sample side by side. Pick a saved singer or add a recording you have permission to use.
 * Start with a full song using Separate vocals. Add the backing track and turn it off for a vocals-only export without removing it from the project.

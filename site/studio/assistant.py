@@ -60,7 +60,7 @@ _RULES = {
     "scene": dict(index="int:1:24", prompt="text:1200", section="text:45", cue="text:500"),
     "director": dict(source="new|current", concept="text:900", scenes="int:1:24",
                      preset="story|concert|travel|visualizer",
-                     style="cinema|performance|narrative|dream|animation|abstract", model="wan|h3",
+                     style="cinema|performance|narrative|dream|animation|abstract|neon|mono", model="wan|h3",
                      ratio=_RATIO, quality="draft|standard|high", export="720|hd|uhd"),
 }
 _REQUIRED = {"open": {"target"}, "clip": {"track", "index"}, "caption": {"text"}, "theme": {"mode"},

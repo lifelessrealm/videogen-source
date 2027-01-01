@@ -48,7 +48,7 @@
   scene:{index,prompt:str(1200),section:str(45),cue:str(500)},
   director:{source:one('new','current'),concept:str(900),scenes:index,model:one('wan','h3'),
    preset:one('story','concert','travel','visualizer'),
-   style:one('cinema','performance','narrative','dream','animation','abstract'),
+   style:one('cinema','performance','narrative','dream','animation','abstract','neon','mono'),
    ratio:ratioOK,quality:one('draft','standard','high'),export:one('720','hd','uhd')},
   sequence:{source:one('new','last')}
  };
