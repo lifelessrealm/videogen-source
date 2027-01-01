@@ -15,6 +15,8 @@ import rhythm
 from model_manager import PLANNERS
 
 STYLES = {
+    'neon': 'Neon color palette with electric magenta and cyan, luminous reflections and deep shadows',
+    'mono': 'Monochrome black and white photography, silver highlights and deep blacks',
     'cinema': 'Cinematic realism, layered depth, soft film grain and amber rim light',
     'performance': 'Live stage performance, concert lighting and handheld close-ups',
     'narrative': 'Narrative short film, recurring locations and motivated camera movement',

@@ -72,6 +72,7 @@ async function mock(route){
   assert.equal(saves[0].name,'A fictional set');
   await click('.mv-cast summary');await page.selectOption('#mv-profile','c0');
   await page.fill('#mv-prompt','Tracking close to the kite.');
+  await page.selectOption('#mv-camera','track');
   await page.fill('#mv-cue','A sample subtitle');
   await page.fill('#mv-end','5.5');await page.press('#mv-end','Tab');
   assert.equal((await save()).scenes[1].at,5.5);
@@ -86,9 +87,10 @@ async function mock(route){
   await page.keyboard.press('Escape');assert.equal(renders.length,0);
   await click('#mv-shot');await yes();await wait(()=>StudioDirector.save().scenes[0].takes.length===1);
   await click('#mv-lock');assert(await page.isDisabled('#mv-shot'));
+  await click('#mv-arrange');assert(await page.isDisabled('#mv-later'));await click('#mv-arrange');
   await click('#mv-run');await yes();await wait(()=>StudioDirector.save().output);
   assert.deepEqual(renders.map(r=>r.model),['wan','music','wan','montage']);
-  assert.match(renders[0].prompt,/Tracking close.*knitted hat/);
+  assert.equal(renders[0].camera,'track');assert.match(renders[0].prompt,/Tracking close.*knitted hat/);
   assert(renders.every(r=>r.project===id(99)));
   assert.equal(renders[3].assets.soundtrack[0].id,'job.'+id(2));
   assert.deepEqual(renders[3].assets.visuals.map(a=>a.id),['job.'+id(1),'job.'+id(3)]);
@@ -124,6 +126,8 @@ async function mock(route){
   await page.evaluate(s=>{StudioDirector.load(s);return StudioDirector.open()},existing);
   assert.doesNotMatch(JSON.stringify(await save()),/NEVER SAVE|higgsfield|authorized/);
   assert.doesNotMatch(await page.evaluate(async()=>JSON.stringify((await snapshot()).director)),/NEVER SAVE|higgsfield|authorized/);
+  await page.evaluate(j=>StudioDirector.open(j),jobs[1]);
+  assert.equal((await save()).scenes[1].pending,id(5));
   assert.equal(renders.length,5);await click('#mv-resume');await yes();
   await wait(()=>!StudioDirector.save().scenes[1].pending);
   assert.equal(renders.length,5);assert.equal((await save()).scenes[1].takes.length,2);
@@ -143,9 +147,15 @@ async function mock(route){
   await click('.directorEntry');await click('#mv-copy');
   await wait(()=>StudioDirector.save().music.prompt==='New soundtrack');
   await click('#mv-existing');await page.selectOption('#mv-song','job.'+id(2));
-  await click('#mv-idea-travel');await click('#mv-start');
+  await click('#mv-idea-travel');await click('#mv-style-neon');await click('#mv-start');
   await wait(()=>StudioDirector.save().scenes.length===6);
-  assert.equal(plans.at(-1).preset,'travel');
+  assert.equal(plans.at(-1).preset,'travel');assert.equal(plans.at(-1).style,'neon');
+  await page.fill('#mv-cue','First line');await page.selectOption('#mv-camera','orbit');
+  await click('#mv-arrange');await click('#mv-later');
+  const moved=await save();
+  assert.equal(moved.scenes[0].cue,'First line');assert.equal(moved.scenes[0].prompt,'Shot 2');
+  assert.equal(moved.scenes[1].camera,'orbit');assert.equal(moved.scenes[1].at,12.04/6);
+  await click('#mv-ratio-tall');assert.equal((await save()).ratio,'tall');
   assert.equal(plans.at(-1).song.id,'job.'+id(2));assert.equal(renders.length,8);
   await page.evaluate(()=>{
    const d=StudioDirector.save();

@@ -28,7 +28,7 @@ function initWorkspace(){
  document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){
    e.preventDefault();
-   if(document.querySelector('dialog[open]'))return;
+   if(document.querySelector('dialog[open]')||$('projects').closest('[inert]'))return;
    if(!currentProject)return safeWork(projectsView);
    safeWork(async()=>{await saveProject('snapshot');notice('Project version saved.')});
   }
@@ -282,6 +282,7 @@ async function restoreProject(id,version){
   for(const k of ['image','narrate'])if(draft[k])await StudioCreative.load(draft[k]);
   switchTool(draft.tool||'video');
   setProject(project);$('workDialog').close();
+  if(draft.tool==='montage'&&draft.director?.active===true)await openDirectorWorkspace();
   notice(version?'Restored a saved version.':'Opened '+project.name);
  }finally{restoring=false}
  if(version)await saveProject()
@@ -347,6 +348,7 @@ function reviewProjects(records,clear=false){
  dialog.append(error,line(cancel,yes));document.body.append(dialog);dialog.showModal();cancel.focus()
 }
 async function projectsView(records,typed=''){
+ if(directorWorkspaceOpen())window.StudioDirector.pause();
  const body=workDialog('Projects','projects');
  const name=fieldNode('input','Name your current workspace',typed);
  name.className='projectName';

@@ -22,7 +22,7 @@ const notes={
  video:['Video','New video','film','Generate video'],
  edit:['Resize','Export video','edit','Export MP4','Set the final frame size','Keep the full picture with bars or crop the edges to fill the frame. Choose Lanczos for a fast export or Real-ESRGAN to enhance detail in short clips.'],
  music:['Music','New song','music','Generate song','Give your song a starting point','Choose a style below or describe the instruments, mood and vocal delivery. Leave lyrics empty for instrumental music.'],
- montage:['Music video','Music video','montage','Make music video','Cut your visuals to the beat','Pick a track and arrange up to 32 clips and photos. Each gets one cut, then the sequence repeats for the length of the song. Set a tempo if you know it.'],
+ montage:['Music video','Quick montage','montage','Make music video','Cut your visuals to the beat','Pick a track and arrange up to 32 clips and photos. Each gets one cut, then the sequence repeats for the length of the song. Set a tempo if you know it.'],
  narrate:['Audio','Voice & captions','audio','Create audio'],
  voice:['Voice','Voice','voice','Convert vocals','Start with a clean vocal take','Use isolated lead vocals and a clear 5–10 second sample of the authorized singer. Seed-VC uses the reference for this take. Backing audio starts at zero.'],
  faces:['Face swap','Face swap','faces','Swap face','Keep the original performance','Choose a photo or clip and add clear references of the replacement. For a group, add a reference of the original person to help keep other faces unchanged.'],
@@ -50,13 +50,29 @@ function initTools(){
  });
  Object.assign(paths,workspaceIcons);
  for(const [key,[name,,symbol]] of Object.entries(notes)){
-  const b=button(name,()=>switchTool(key),'tool');
+  const b=button(name,()=>navigateTool(key),'tool');
   b.dataset.tool=key;b.setAttribute('aria-pressed',key==='video');b.prepend(glyph(symbol));$('tools').append(b)
  }
 }
 function glyph(name){const i=el('i');i.innerHTML=icon(name);return i}
+// Only explicit navigation opens the director. Recent renders, reused settings
+// and "Add to music video" still target the quick montage and its attachments.
+function navigateTool(key){
+ if(key!=='montage')return switchTool(key);
+ if(sending)return notice('Wait for the import to finish.');
+ if(tool!==key||view!=='create')switchTool(key);
+ return openDirectorWorkspace()
+}
+function directorWorkspaceOpen(){return !!document.querySelector('#create > #mv-director.mv-embedded[open]')}
+function openDirectorWorkspace(){
+ if(sending)return notice('Wait for the import to finish.');
+ if(directorWorkspaceOpen())return;
+ $('screen').querySelectorAll('video,audio').forEach(n=>n.pause());
+ return window.StudioDirector.open(undefined,{embedded:true})
+}
 function switchTool(key,clear=true){
  if(sending)return notice('Wait for the import to finish.');
+ if(directorWorkspaceOpen()&&window.StudioDirector.leave()===false)return;
  if(tool==='narrate'||tool==='image')StudioCreative.leave();
  if(tool==='editor')StudioEditor.leave?.();
  if(tool==='voice'&&key!=='voice')VocalStudio.leave();
@@ -179,10 +195,14 @@ function buildPanel(k){
     'AI exports an untextured GLB. Higher detail needs more memory.')
   }
  }
- if(k==='music'||k==='montage'){
+ if(k==='music'){
   const open=button('Music video director',()=>window.StudioDirector.open(),'small directorEntry');
   open.prepend(glyph('montage'));open.setAttribute('aria-haspopup','dialog');
-  if(k==='montage')panel.prepend(open);else StudioMusic.addDirector(open)
+  StudioMusic.addDirector(open)
+ }else if(k==='montage'){
+  const open=button('Director Studio',openDirectorWorkspace,'small directorEntry');
+  open.title='Plan and edit your video scene by scene';
+  open.prepend(glyph('montage'));open.append(glyph('arrow'));panel.prepend(open)
  }
  window.StudioKit?.attach(k,panel)
 }
@@ -269,6 +289,7 @@ function toolControls(){
  return key
 }
 async function toolPayload(k){
+ if(k==='montage'&&directorWorkspaceOpen())throw Error('Open Quick montage to render those clips.');
  if(k==='editor')return StudioEditor.payload();
  if(k==='image'||k==='narrate')return StudioCreative.payload(k);
  if(k==='voice')VocalStudio.validate();
@@ -421,7 +442,7 @@ function toolShelf(){
  $('shelfTitle').textContent=media.length?'Recent projects':'More tools';
  if(media.length)$('strip').replaceChildren(...media.slice(0,4).map(mediaCard));
  else $('strip').replaceChildren(...({edit:['video','montage','faces','reference'],montage:['music','video','voice','edit'],voice:['music','montage','video','edit'],faces:['reference','edit','montage','mesh'],reference:['faces','video','edit','mesh'],mesh:['video','reference','edit','faces'],music:['montage','voice','video','edit']})[tool].map(k=>{
-  const b=button(notes[k][0],()=>switchTool(k),'related');b.prepend(glyph(notes[k][2]));return b
+  const b=button(notes[k][0],()=>navigateTool(k),'related');b.prepend(glyph(notes[k][2]));return b
  }))
 }
 
