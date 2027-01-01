@@ -342,7 +342,7 @@ window.StudioKit=(()=>{
    const original=video?$('prompt').value:s.prompt;
    const subject=input('Subject and action',original,2400,'textarea'),movement=input('What changes in the shot?','',300);
    const lighting=select(light,'dawn'),finish=select(texture,'film');
-   const camera=select({auto:'As written',locked:'Locked frame',push:'Push in',pull:'Pull back',orbit:'Orbit',track:'Tracking',aerial:'Aerial',handheld:'Handheld'},t.camera);
+   const camera=select({auto:'As written',locked:'Locked frame',push:'Push in',pull:'Pull back',panleft:'Pan left',panright:'Pan right',rise:'Rise',orbit:'Orbit',track:'Tracking',aerial:'Aerial',handheld:'Handheld'},t.camera);
    const lens=select({auto:'As written',wide:'18 mm · Wide',normal:'35 mm · Natural',portrait:'85 mm · Portrait',macro:'100 mm · Macro'},t.lens);
    const review=input('Enhanced prompt','',2400,'textarea');
    const rebuild=()=>{

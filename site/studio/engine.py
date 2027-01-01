@@ -37,6 +37,9 @@ def _node(kind, **inputs):
 
 
 CAMERAS = {'auto':'', 'locked':'Locked off tripod, stationary camera.', 'push':'Slow smooth dolly in toward the subject.',
+           'panleft':'The camera pans smoothly to the left from a fixed position.',
+           'panright':'The camera pans smoothly to the right from a fixed position.',
+           'rise':'The camera rises vertically in a smooth crane shot, keeping the subject in frame.',
            'track':'Side tracking shot matching the movement of the subject.',
            'orbit':'Smooth orbit around the subject.', 'pull':'Dolly backward to reveal the surroundings.',
            'aerial':'Elevated aerial shot gliding forward.', 'handheld':'Natural subtle handheld camera movement.'}

@@ -1,0 +1,148 @@
+/* Shot Studio keeps the transport and render action visible as the window changes size. */
+body:not([data-tool=video]) #fineTune {display:none}
+body[data-tool=video] #create {
+ --shot-pad:clamp(12px,1.65vh / var(--scale,1),21px);
+ --shot-gap:clamp(9px,1.45vh / var(--scale,1),18px);
+ --shot-size:clamp(35px,4.8vh / var(--scale,1),46px);
+ --radius:11px;
+}
+body[data-tool=video] #create>:is(.panel,.preview) {
+ --height:var(--shot-size);
+ padding:var(--shot-pad);border-radius:clamp(16px,1.4vw,23px);
+ container-type:inline-size;
+}
+body[data-tool=video] #create .heading {gap:7px;margin-bottom:var(--shot-gap);min-height:32px}
+body[data-tool=video] #heading {font-size:clamp(20px,1.62vw,25px);letter-spacing:-.75px}
+body[data-tool=video] #reset {font-size:0;gap:0;margin:0;width:32px;height:32px;padding:0}
+#fineTune {margin-left:auto;min-height:32px;font-size:12.5px;gap:6px;padding:6px 11px}
+body[data-tool=video] .panel #videoFields {
+ gap:var(--shot-gap);align-content:space-between;flex:1;
+ padding:4px 6px;margin:-4px -6px;
+}
+body[data-tool=video] .panel #videoFields :is(label,.row) {
+ font-weight:600;font-size:13px;line-height:1.25;margin-bottom:6px;
+}
+body[data-tool=video] .panel #videoFields .row label,
+body[data-tool=video] .panel #videoFields .outputLine label {margin:0}
+body[data-tool=video] #videoFields select {font-size:13px}
+body[data-tool=video] #videoFields #model {height:calc(var(--height) + 3px);font-size:14px}
+#modelType.installed::before {content:"";display:inline-block;background:var(--safe);width:6px;height:6px;border-radius:100%;margin:0 6px 2px 0}
+#videoFields .quick {gap:10px;flex-wrap:nowrap;align-items:center}
+#videoFields .quick button,#videoFields #cast {font-size:12px;color:var(--muted);font-weight:550;gap:5px}
+#videoFields .quick :is(#inspire,#board) {font-size:0;gap:0;width:22px;height:22px}
+#videoFields .quick button i {display:inline-flex;width:16px;height:16px}
+#videoFields .quick :is(button:hover,#enhanceKit),#videoFields #cast:hover {color:var(--accent)}
+#videoFields .quick #enhanceKit {order:1}
+body[data-tool=video] .panel #videoFields #prompt {
+ min-height:clamp(74px,10.2vh / var(--scale,1),142px);font-size:14px;line-height:1.45;padding:10px 12px 3px
+}
+#videoFields .prompt div {font-size:11px;padding:0 11px 6px}
+#videoFields :is(#pick,#picked){height:clamp(39px,5.8vh / var(--scale,1),64px);min-height:39px;font-size:12.5px}
+#videoFields #picked img {width:58px;border-radius:6px}
+#videoFields #pick i {width:17px;height:17px}
+#videoFields #picked {gap:9px;padding:4px 7px}
+#videoFields .row:has(#shotCamera) .select {width:107px;background:transparent;border-color:transparent}
+#videoFields .row .select:has(#shotCamera):hover {background:var(--surface)}
+#videoFields .row #shotCamera {height:22px;font-size:12px;color:var(--accent);text-align:right;padding:0 20px 0 0}
+#videoFields #shotCamera+i {right:0;color:var(--accent)}
+#shotMoves,#shotOutput {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#shotMoves .shotMove {
+ min-height:var(--shot-size);font-size:12.5px;gap:6px;border:1px solid var(--outline);
+ background:var(--field);border-radius:10px;color:var(--text);font-weight:540;white-space:nowrap
+}
+#shotMoves svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#shotMoves .shotMove:hover {background:var(--raised);border-color:var(--hover)}
+#shotMoves .shotMove[aria-pressed=true] {color:var(--accent);background:var(--tint);border-color:var(--edge)}
+#shotOutput {grid-template-columns:minmax(0,.82fr) minmax(0,1.03fr) minmax(0,1.33fr)}
+#shotOutput>div {min-width:0}
+#videoFields #shotOutput select {padding:0 21px 0 10px;font-size:12.5px}
+#shotOutput i {right:6px;width:14px;height:14px}
+body[data-tool=video] .panel #audioRow {margin-bottom:0}
+body[data-tool=video] .panel .submit {padding-top:var(--shot-gap)}
+body[data-tool=video] #go {min-height:clamp(42px,5.65vh / var(--scale,1),54px);font-size:15px;border-radius:13px}
+body[data-tool=video] #go i {width:19px;height:19px}
+body[data-tool=video] #info {margin-top:7px;font-size:11.5px;letter-spacing:.1px}
+#tuneDialog {width:min(510px,94vw);padding:0;overflow:auto}
+#tuneDialog>.row {position:sticky;top:0;z-index:2;background:var(--popup);border-bottom:1px solid var(--line);padding:13px 20px;margin:0}
+#tuneDialog h2 {font-size:19px}
+#tuneDone {color:var(--accent);padding:8px 16px}
+#advanced {padding:18px 20px;display:grid;gap:13px;--height:38px}
+#advanced>div {min-width:0;margin:0}
+#advanced .tuneHint {margin-top:-6px}
+#advanced label {font-size:12.5px}
+#advanced #negative {font-size:13px;min-height:68px}
+body[data-tool=video] #viewer {min-height:0}
+body[data-tool=video] #screen {border-radius:13px;min-height:0}
+body[data-tool=video] #previewTitle {font-size:clamp(16px,1.38vw,21px);letter-spacing:-.4px}
+#shotSpec {color:var(--muted);font-size:12px;font-weight:500;white-space:nowrap}
+body[data-tool=video] #actions {gap:5px}
+body[data-tool=video] #actions .small {font-size:12px;padding:7px 10px;gap:6px}
+body[data-tool=video] #actions :is(#useScene,#reuse) {color:var(--accent)}
+body[data-tool=video] :is(#expand,#copy,#paging button) {width:30px;height:30px}
+body[data-tool=video] .description {align-items:center;gap:8px;margin-top:var(--shot-gap)}
+body[data-tool=video] #caption p {max-height:3em;font-size:13px}
+body[data-tool=video] #caption strong {font-size:12px;margin-bottom:2px}
+body[data-tool=video] #nextSteps:not(:empty) {margin-top:9px;gap:6px;max-height:12vh;overflow:auto}
+body[data-tool=video] #nextSteps .small {padding:6px 9px;font-size:12px}
+body[data-tool=video] .preview .shelf {
+ margin-top:var(--shot-gap);padding:var(--shot-gap) 0;
+ border-top:1px solid var(--line)
+}
+body[data-tool=video] #shelfTitle {font-size:clamp(15px,1.3vw,20px)}
+body[data-tool=video] #shelfSwitch {font-size:12.5px}
+body[data-tool=video] #strip {grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,18px)}
+body[data-tool=video] #strip .card {position:relative;display:block;min-width:0;width:100%}
+body[data-tool=video] #strip .frame {
+ max-height:clamp(55px,12.4vh / var(--scale,1),180px);
+ aspect-ratio:1.65;width:100%;margin:0;border-radius:11px
+}
+body[data-tool=video] #strip .card.on .frame {outline-offset:0}
+body[data-tool=video] #strip .card strong {
+ position:absolute;inset:auto 0 0;padding:23px 9px 7px;color:#fff;pointer-events:none;
+ background:linear-gradient(transparent,#070911cb);border-radius:0 0 11px 11px;font-size:12px
+}
+body[data-tool=video] #strip .card small {display:none}
+body[data-tool=video] #strip .mediaCard .frame span {z-index:1;bottom:6px;right:6px}
+body[data-tool=video] #strip .mediaCard .card strong {padding-right:64px}
+@container (max-width:335px){
+ #shotMoves .shotMove {font-size:11.5px;gap:4px}
+ #shotMoves svg {width:14px;height:14px}
+ #shotMoves,#shotOutput {gap:5px}
+ #videoFields #shotOutput select {padding:0 17px 0 6px;font-size:12px}
+ #shotOutput i {right:3px}
+ #videoFields .quick {gap:6px}
+}
+@container (max-width:565px){
+ body[data-tool=video] #actions .small i {display:none}
+ body[data-tool=video] #actions .small {padding:6px 7px;font-size:11.5px}
+ body[data-tool=video] #actions {gap:2px}
+ body[data-tool=video] #previewTitle {font-size:15px}
+ body[data-tool=video] #pageNumber {display:none}
+ body[data-tool=video] #strip .mediaCard .card strong {font-size:0}
+}
+@container (max-width:480px){
+ body[data-tool=video] #shotSpec {display:none}
+ body[data-tool=video] #create #viewer .heading {flex-wrap:wrap;gap:2px}
+ body[data-tool=video] #strip .card strong {font-size:0;padding:0}
+ body[data-tool=video] #viewer:not(.shotGuide) #previewTitle {display:none}
+ body[data-tool=video] #paging {gap:0}
+ body[data-tool=video] #paging:after {display:none}
+ body[data-tool=video] #actions .small {font-size:11px;padding:6px 5px}
+ body[data-tool=video] #actions {flex:1;flex-wrap:wrap}
+ body[data-tool=video] #nextSteps .small {padding:5px;font-size:11.5px}
+}
+@media (min-width:650px) and (max-height:710px){
+ body[data-tool=video] #create {--shot-pad:10px;--shot-size:33px;--shot-gap:7px}
+ body[data-tool=video] #strip .frame {max-height:10vh}
+ body[data-tool=video] #caption p {max-height:1.5em}
+ body[data-tool=video] #info {margin-top:4px;font-size:11px}
+}
+@media (min-width:650px) and (max-height:800px){
+ body[data-tool=video] #create:has(#audioRow:not([hidden])) {--shot-gap:8px}
+}
+@media (max-width:649px){
+ body[data-tool=video] #screen {aspect-ratio:16/10}
+ body[data-tool=video] .panel #videoFields {gap:16px}
+ body[data-tool=video] #strip {display:grid;margin:0;padding:2px}
+ body[data-tool=video] #strip>* {min-width:0}
+}

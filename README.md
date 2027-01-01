@@ -2,14 +2,17 @@
 
 [Download for Windows and macOS](https://videogen.fun/) · [Report a bug](https://github.com/lifelessrealm/videogen-source/issues/new) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
-Desktop source for **Video Gen 3.3.15**, a local-first creative studio. Bring your existing clips into the timeline, animate captions, generate images, video, music, narration and 3D assets, or ask Studio Assistant to plan an edit. Choose the models and storage location in Settings. Local editing works independently of paid API accounts.
+Desktop source for **Video Gen 3.3.16**, a local-first creative studio. Bring your existing clips into the timeline, animate captions, generate images, video, music, narration and 3D assets, or ask Studio Assistant to plan an edit. Choose the models and storage location in Settings. Local editing works independently of paid API accounts.
 
-## What’s new in 3.3.15
+## What’s new in 3.3.16
+
+* **Shot Studio** puts the prompt, start frame, camera and output settings next to the preview. Use the six shortcuts or open the camera menu for additional moves. Select a shortcut again to return to **As written**.
+* **Motion preview** lets you scrub a framing guide on a still without running a model. The generated motion depends on the model. Open **Fine-tune** for lens, seed and sampler controls, or reuse a recent take’s settings.
+
+## Recent updates
 
 * **Timeline Studio** places the preview beside your clip controls with separate text, video and audio tracks below. Drag the filmstrip handles to trim a shot, step a frame at a time or jump between cuts.
 * **Overview** lets you navigate the entire project without changing zoom. The caption switch below the preview leaves your exported subtitles unchanged.
-
-## Recent updates
 
 * **Director Studio** puts the song, preview and scene strip in one workspace. Plan from a prompt, preview a scene against its lyric cue, choose a camera move or rearrange shots without shifting the lyrics. Send the cut to Timeline with editable subtitles.
 * **Quick montage** keeps the existing workflow for cutting your clips to a beat. You can switch back without losing your clip order.

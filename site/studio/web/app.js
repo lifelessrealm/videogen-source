@@ -82,7 +82,7 @@ document.addEventListener('keydown',e=>{
 },true);
 syncNavigation();
 function openView(which){
- if(which==='library'&&directorWorkspaceOpen())window.StudioDirector.pause();
+ if(which==='library'){ShotPreview.leave();if(directorWorkspaceOpen())window.StudioDirector.pause()}
  if(which==='library'){if(tool==='music')SongPlayer.leave();if(tool==='faces')SwapStudio.leave();if(tool==='voice')VocalStudio.leave();StudioCreative.leave();StudioEditor.leave?.()}
  if(which==='create'&&$('create').dataset.lastTool!==tool){
   $('create').dataset.lastTool=tool;
@@ -97,14 +97,14 @@ function controls(){
  const h=model()==='h3',q=$('quality').value,d=Number($('duration').value),count=state.jobs.filter(live).length;
  $('count').textContent=$('prompt').value.length+' / 2400';
  $('audioRow').hidden=!h;$('negRow').hidden=h;
- document.querySelectorAll('[data-ratio]').forEach(b=>{let on=b.dataset.ratio===ratio;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ $('format').value=ratio;
  for(const o of $('quality').options){const v=Math.min(...dimensions(o.value));o.textContent=v+'p'+(o.value==='draft'?' · Draft':o.value==='high'?' · High':'')}
  const n=h?5+17*Math.ceil((d*24-5)/17):d*24+1;
  const extended=linkedVideo(),exp=$('exportSize').value;
  $('shotBox').hidden=!extended;VideoTuning.sync();
  const size=exp==='original'?dimensions(q).join(' × '):ratio==='square'?(exp==='hd'?'1080 × 1080':'2160 × 2160'):exp==='hd'?'1080p':'4K UHD';
  $('info').textContent=size+'   ·   '+(extended?d:(n/24).toFixed(1))+' s   ·   24 fps   ·   MP4'+(h&&$('audio').checked?' + audio':'');
- const warning=extended?Math.ceil(d/5)+' shots. Check shot starts and seeds in Advanced settings. Subjects and sound may drift.':q==='high'||d>5?'High resolution and long shots need more memory. Try a short 480p render first.':exp!=='original'?'The final export upscales the generated frames and crops edges to fit.':'';
+ const warning=extended?Math.ceil(d/5)+' linked shots. Set starts and seeds in Fine-tune. Subjects and sound may drift.':q==='high'||d>5?'Long or high-resolution shots need more memory. Try a short 480p render first.':exp!=='original'?'The final export upscales the generated frames and crops edges to fit.':'';
  $('warning').hidden=!warning;$('warning').textContent=warning;
  const key=tool==='video'?model():toolControls();
  const needsModel=online&&state.ready&&!state.available[key]&&!['editor','narrate','image','montage','edit'].includes(key);
@@ -119,7 +119,7 @@ function linkedVideo(){
 }
 function changeModel(){
  const h=model()==='h3';$('duration').replaceChildren();
- for(let sec=h?4:1;sec<=(h?10:8);sec++)$('duration').add(new Option(sec+(sec===1?' second':' seconds'),sec));
+ for(let sec=h?4:1;sec<=(h?10:8);sec++)$('duration').add(new Option(sec+' sec',sec));
  for(let d=h?15:10;d<=300;d+=5)$('duration').add(new Option((d%60===0?d/60+' min':d+' sec')+' · Linked',d));
  $('duration').value=h?5:3;$('steps').value=20;VideoTuning.load();
  $('modelMark').innerHTML=h?'<svg viewBox="0 0 28 24"><path d="M2 17V9m5 12V4m5 15V7m5 13V3m5 14V6m4 10v-6" stroke="#ff6856" stroke-width="2.7" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 30 28"><path d="M2 10Q8 2 15 9T28 9M2 16q6-8 13-1t13 0M2 22q6-8 13-1t13 0" fill="none" stroke="#99a2ff" stroke-width="3.6" stroke-linecap="round"/></svg>';
@@ -128,6 +128,7 @@ function changeModel(){
 function setFrame(src='',name='',id=null){
  frame=id?'':src;reuse=id;$('pick').hidden=!!src;$('picked').hidden=!src;
  if(src)$('still').src=src;else $('still').removeAttribute('src');$('stillName').textContent=name;$('image').value='';draftChanged();
+ ShotStudio.frameChanged();
 }
 function imageFile(file){
  if(!file)return;if(!['image/jpeg','image/webp','image/png'].includes(file.type)||file.size>20971520)return notice('Choose a PNG, JPEG or WebP under 20 MB.');
@@ -140,7 +141,7 @@ async function useStarter(){
 }
 function choose(id,index=starter){active=id;starter=index;prev='';recent='';paint();if(innerWidth<961)window.scrollTo(0,0)}
 function stepScene(delta){
- if(tool!=='video'||active)return;
+ if(tool!=='video'||active||$('paging').hidden)return;
  showScenes=true;
  choose(null,(starter+delta+starters.length)%starters.length);
 }
@@ -158,7 +159,9 @@ async function submit(){
  let payload;
  if(tool==='video'){
  if(!$('prompt').value.trim()){$('prompt').focus();notice('Describe your shot or use a scene starter.');return}
- for(let id of ['steps','seed'])if(!$(id).checkValidity()||(id==='steps'&&!$(id).value)){$('advanced').open=true;$(id).focus();return notice('Check the '+id+' value.')}
+ for(const input of [$('steps'),$('seed')])if(!input.checkValidity()){
+  ShotStudio.fineTune(input);input.reportValidity();return
+ }
  if(!VideoTuning.valid())return;
  payload={...VideoTuning.read(),model:model(),export:$('exportSize').value,shots:$('shots').value,extend:linkedVideo(),prompt:$('prompt').value,negative:$('negative').value,duration:+$('duration').value,steps:+$('steps').value,quality:$('quality').value,ratio,seed:$('seed').value===''?null:+$('seed').value,audio:$('audio').checked,image:frame,reuse};
  }
@@ -169,8 +172,9 @@ async function submit(){
 
 function card(j,index){
  const scene=!j, [key,name]=starters[index]||[];
- const b=button('',()=>{choose(j?.id||null,index??starter);if(j){showScenes=false;const t=['wan','h3'].includes(j.settings.model)?'video':j.settings.model;switchTool(t,false);paint()}},'card');
- const selected=scene?!active&&index===starter:j.id===active;
+ const b=button('',()=>{if(scene)return ShotStudio.browse(index);choose(j.id);showScenes=false;const t=['wan','h3'].includes(j.settings.model)?'video':j.settings.model;switchTool(t,false);paint()},'card');
+ const selected=scene?!active&&ShotStudio.isStarter()&&index===starter:j.id===active;
+ if(scene||['wan','h3'].includes(j.settings.model))b.title=scene?name:j.settings.prompt;
  b.classList.toggle('on',selected);b.setAttribute('aria-pressed',selected);
  const box=el('div','frame'),src=scene?'/'+key+'.jpg':j.thumb?'/poster/'+j.id:j.image?'/frame/'+j.id:'';
  if(src){let img=el('img');img.loading='lazy';img.src=src;img.alt='';box.append(img)}
@@ -183,12 +187,14 @@ function card(j,index){
  return b
 }
 function stage(j){
+ ShotStudio.header(j);
  if(tool==='music'||tool==='faces'||tool==='voice'){
   if(disposeMesh){disposeMesh();disposeMesh=null}
   if($('screen').childElementCount){
    $('screen').querySelectorAll('audio,video').forEach(n=>n.pause());
    $('screen').replaceChildren();$('nextSteps').replaceChildren();prev=''
   }
+  ShotPreview.leave();
   if(view==='create'){
    if(tool==='music')SongPlayer.sync();else if(tool==='voice')VocalStudio.sync(j);else SwapStudio.sync(j)
   }
@@ -197,18 +203,16 @@ function stage(j){
  const screen=$('screen'),cap=$('caption');
  const scene=!j&&tool==='video';
  $('reuse').hidden=!j;$('download').hidden=j?.status!=='done';$('tag').hidden=!!j||scene;
- $('paging').hidden=!scene;
- $('copy').hidden=!scene&&!j?.settings.prompt;
+ $('paging').hidden=!scene||!ShotStudio.isStarter();
+ $('copy').hidden=scene?!ShotStudio.isStarter():!j?.settings.prompt;
  const marker=JSON.stringify([tool,j||starter]);if(marker===prev)return;prev=marker;
  if(j?.status!=='done'){$('download').removeAttribute('href');$('download').removeAttribute('download')}
  if(disposeMesh){disposeMesh();disposeMesh=null}
- screen.replaceChildren();cap.replaceChildren();$('nextSteps').replaceChildren();
+ screen.replaceChildren();ShotPreview.leave();cap.replaceChildren();$('nextSteps').replaceChildren();
  if(!j&&tool!=='video')return toolIntro();
  if(!j){
-  const [key,name,text]=starters[starter];const pic=el('img','hero');pic.src='/'+key+'.jpg';pic.alt=name;
   $('pageNumber').replaceChildren(el('b','',String(starter+1).padStart(2,'0')),' / '+String(starters.length).padStart(2,'0'));
-  const layer=el('div','heroTitle'),title=el('div');title.append(el('small','','Scene starter'),el('h3','',name));
-  const use=button('Use this scene',useStarter);use.append(glyph('arrow'));layer.append(title,use);screen.append(pic,layer);cap.textContent=text;return
+  ShotStudio.preview(screen,cap);return
  }
  const s=j.settings;
  if(j.status==='done'){
@@ -341,12 +345,12 @@ function paint(){
  if(view==='library')library();
  stage(getJob());
  if(tool==='music'||tool==='faces'||tool==='voice')return;
- const visible=recentJobs();
+ const visible=tool==='video'?ShotStudio.takes():recentJobs();
  if(tool!=='video'){const id=JSON.stringify([tool,active,visible.filter(j=>active||j.settings.model===tool).slice(0,6)]);if(recent!==id){recent=id;toolShelf()}return}
- const scenes=showScenes||!visible.length, marker=JSON.stringify([scenes,starter,active,visible.slice(0,4)]);
+ const scenes=showScenes||!visible.length, marker=JSON.stringify([tool,scenes,starter,active,visible.slice(0,4)]);
  if(recent===marker)return;recent=marker;
- $('shelfTitle').textContent=scenes?'Scene starters':'Recent projects';
- $('shelfSwitch').hidden=!visible.length;$('shelfSwitch').replaceChildren(scenes?'Recent projects':'Scene starters',glyph('arrow'));
+ $('shelfTitle').textContent=scenes?'Scene starters':'Recent takes';
+ $('shelfSwitch').hidden=!visible.length;$('shelfSwitch').replaceChildren(scenes?'Recent takes':'Scene starters',glyph('arrow'));
  $('strip').replaceChildren(...(scenes?starters.map((s,i)=>card(null,i)):visible.slice(0,4).map(mediaCard)))
 }
 let first=true,sequence=0,last=0;
@@ -391,12 +395,17 @@ document.addEventListener('fullscreenchange',()=>{
  b.setAttribute('aria-label',b.title);b.replaceChildren(glyph(expanded?'shrink':'expand'));
 });
 $('viewer').onkeydown=e=>{
- if($('paging').hidden||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+ if($('paging').hidden||e.target.matches('input,select,textarea')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
  e.preventDefault();stepScene(e.key==='ArrowLeft'?-1:1)
 };
-$('model').onchange=changeModel;
+$('model').onchange=()=>{
+ const {camera,lens}=VideoTuning.read(),duration=$('duration').value;
+ changeModel();
+ if([...$('duration').options].some(o=>o.value===duration))$('duration').value=duration;
+ VideoTuning.load({camera,lens});controls()
+};
 for(const id of ['quality','duration','prompt','audio','exportSize'])$(id).oninput=controls;
-document.querySelectorAll('[data-ratio]').forEach(b=>b.onclick=()=>{ratio=b.dataset.ratio;controls()});
+$('format').oninput=()=>{ratio=$('format').value;controls()};
 $('go').onclick=submit;$('prompt').onkeydown=e=>{if(e.ctrlKey&&e.key==='Enter')submit()};
 $('pick').onclick=()=>$('image').click();$('clearImage').onclick=()=>setFrame();
 $('image').onchange=e=>imageFile(e.target.files[0]);
@@ -405,7 +414,7 @@ $('drop').ondragleave=()=>$('drop').classList.remove('drag');
 window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();$('drop').classList.remove('drag');if(view==='create'&&tool==='video')imageFile(e.dataTransfer.files[0])};
 window.addEventListener('paste',e=>{if(e.clipboardData.files[0]&&view==='create'&&tool==='video'){e.preventDefault();imageFile(e.clipboardData.files[0])}});
 $('inspire').onclick=()=>{let pool=ideas.filter(i=>i!==$('prompt').value);$('prompt').value=pool[Math.floor(Math.random()*pool.length)];controls();$('prompt').focus()};
-$('reset').onclick=()=>{if(sending)return;if(tool!=='video')return resetPanel(tool);$('exportSize').value='original';$('shots').value='';ratio='wide';$('prompt').value='';$('seed').value='';$('quality').value='standard';$('negative').value=$('negative').defaultValue;$('audio').checked=true;$('advanced').open=false;setFrame();changeModel();showScenes=true;choose(null,0)};
+$('reset').onclick=()=>{if(sending)return;if(tool!=='video')return resetPanel(tool);$('exportSize').value='original';$('shots').value='';ratio='wide';$('prompt').value='';$('seed').value='';$('quality').value='standard';$('negative').value=$('negative').defaultValue;$('audio').checked=true;setFrame();changeModel();showScenes=true;choose(null,0)};
 $('reuse').onclick=reuseJob;
 $('shelfSwitch').onclick=()=>{
  if(tool!=='video')return openView('library');
@@ -434,4 +443,4 @@ $('dialog').onclose=()=>$('about').replaceChildren();
 $('dismiss').onclick=()=>$('dialog').close();
 $('quit').onclick=()=>state.jobs.some(live)?notice('Finish or cancel your queued jobs first.'):dialog('Quit Video Gen?','Your library stays on disk. This stops ComfyUI and releases GPU memory.',true);
 $('confirm').onclick=async()=>{try{await saveBeforeClose();await api('quit',{});stopped=true;$('dialog').close();document.body.replaceChildren(el('div','empty','Video Gen is closed. You can close this window.'));window.close()}catch(e){$('dialog').close();notice(e.message)}};
-initTools();SongPlayer.mount($('songDock'));initWorkspace();changeModel();stage(null);refresh();setInterval(refresh,1600);
+initTools();SongPlayer.mount($('songDock'));initWorkspace();changeModel();ShotStudio.mount();stage(null);refresh();setInterval(refresh,1600);
