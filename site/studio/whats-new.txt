@@ -1,7 +1,5 @@
-Music Studio & Music Video Director
-* Arrange verses, choruses and vocal cues. Try five ACE-Step models, compare takes, extend a track or replace a passage.
-* Mix vocals, drums, bass and instruments separately with the optional Spleeter pack. Export WAV, FLAC or MP3.
-* Start a music video with a prompt or your own track. Plan timed shots, lock takes, resume a project and send it to the timeline. Lip sync is a manual handoff to a separate provider.
-* Open Studio kit for brand presets, singers, characters, templates, karaoke and B-roll. Review voice permissions before rendering.
-* Export a portable project with its media or import it as a new copy. Only import files you trust.
-* Open Studio status for hardware usage and Offline mode. The desktop source is available under GPLv3 at github.com/lifelessrealm/videogen-source.
+Songwriter for Music Studio
+* Set the sound on the left and write lyrics on the right. Pick up to four takes and compare them in the compact player below.
+* Drag, copy, undo and repeat verses or choruses. Switch to Text to paste or edit the whole song.
+* Open New song to extend a recording, replace a passage or mix a track. The model and format menu includes language, meter, seed and stem export.
+* Carry repeated choruses into Music Video Director and karaoke captions. Choose lyrics from the recording or your current draft.

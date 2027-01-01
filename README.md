@@ -2,15 +2,13 @@
 
 [Download for Windows and macOS](https://videogen.fun/) · [Report a bug](https://github.com/lifelessrealm/videogen-source/issues/new) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
-Desktop source for **Video Gen 3.3.9**, a local-first creative studio. Bring your existing clips into the timeline, animate captions, generate images, video, music, narration and 3D assets, or ask Studio Assistant to plan an edit. Choose the models and storage location in Settings. Local editing works independently of paid API accounts.
+Desktop source for **Video Gen 3.3.10**, a local-first creative studio. Bring your existing clips into the timeline, animate captions, generate images, video, music, narration and 3D assets, or ask Studio Assistant to plan an edit. Choose the models and storage location in Settings. Local editing works independently of paid API accounts.
 
-## What’s new in 3.3.9
+## What’s new in 3.3.10
 
-* **Music Studio** includes a section editor, vocal directions, singer references, five ACE-Step choices, take comparison, passage replacement and extension. Try the four-part stem mixer with independent level and pan, three-band EQ, compression, reverb and lossless exports.
-* **Music Video Director** plans timed shots from a track or a song prompt. Lock takes, review costs and hardware estimates, resume a draft and finish in the timeline. Lip sync uses an optional manual provider handoff.
-* **Studio kit** keeps templates, brand presets, characters, authorized singer profiles, karaoke and B-roll selection together.
-* **Projects** can export a version with its linked media, including prompts and reference recordings, then import a new copy. Install custom fonts and models separately. Share carefully and use trusted archives.
-* **Studio status** shows hardware usage and provides a persistent offline setting for the app's update, model setup and cloud requests.
+* **Songwriter** puts sound controls beside a full lyrics editor. Paste words, reorder sections, link choruses and undo changes. Choose Text to edit the whole song.
+* **Playback** stays in a compact bottom bar. Seek on the waveform, compare takes at the same point, adjust volume or send a take to the timeline.
+* **Music Video Director and karaoke captions** can use the selected song’s lyrics, including repeated choruses. Voice permissions stay separate.
 
 ## Build a local copy
 

@@ -1,0 +1,126 @@
+/* Songwriter · section editor, isolated from the surrounding transport and mixer. */
+.msComposer.msComposer {
+ display:flex;flex:1 1 auto;flex-direction:column;gap:10px;min-width:0;min-height:0;
+ padding:0;border:0;border-radius:0;background:transparent;container:song / inline-size;
+ --ms-color:var(--accent);--ms-verse:#ada9ff;--ms-intro:#87ccff;--ms-bridge:#8ee6cc;
+ --ms-rim:color-mix(in srgb,var(--ms-color) 61%,transparent);
+}
+[data-theme=light] .msComposer {--ms-verse:#5143ad;--ms-intro:#15608b;--ms-bridge:#087461}
+.msComposer .msList {
+ display:flex;flex:1 1 auto;min-height:0;min-width:0;flex-direction:column;justify-content:flex-start;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;gap:7px;padding:1px;scroll-padding:8px;
+}
+.msComposer .msSection {
+ --ms-color:var(--accent);
+ flex:none;display:block;position:relative;min-width:0;border-radius:12px;padding:0;
+ background:var(--well);border:1px solid var(--outline);transition:border-color .18s,background-color .18s;
+}
+.msComposer .msSection[data-kind=Verse]{--ms-color:var(--ms-verse)}
+.msComposer .msSection:is([data-kind=Bridge],[data-kind=Hook],[data-kind=Solo]){--ms-color:var(--ms-bridge)}
+.msComposer .msSection:is([data-kind=Intro],[data-kind=Outro],[data-kind=Break]){--ms-color:var(--ms-intro)}
+.msComposer .msSection:not([open]):hover{border-color:var(--hover);background:var(--surface)}
+.msComposer .msSection[open] {
+ border-color:color-mix(in srgb,var(--edge) 55%,var(--outline));
+ background:linear-gradient(112deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent 85%),var(--well)
+}
+.msComposer .msSection[open]::before {
+ content:"";position:absolute;inset:11px auto 11px -1px;width:3px;background:var(--edge);border-radius:3px
+}
+.msComposer .msSection>summary {
+ display:flex;gap:8px;align-items:center;justify-content:flex-start;min-width:0;width:100%;height:42px;padding:0 14px 0 6px;
+ list-style:none;text-align:left;font-size:13px;border-radius:11px;white-space:nowrap;color:var(--text);font-weight:450;
+}
+.msComposer .msSection>summary:focus-visible {outline-offset:-2px}
+.msComposer .msSection[open]>summary {height:38px}
+.msComposer .msSection>summary>strong{flex:none;color:var(--ms-color);font-size:12.5px;font-weight:650}
+.msComposer .msLines{overflow:hidden;text-overflow:ellipsis;flex:1;color:var(--text);font-size:12px}
+.msComposer .msSection[open] .msLines{visibility:hidden}
+.msComposer .msGrip {
+ cursor:grab;display:grid;place-items:center;width:20px;height:28px;flex:none;padding:0;
+ color:var(--muted);user-select:none;margin-right:-3px
+}
+.msComposer .msGrip:active{cursor:grabbing}
+.msComposer .msGrip span{height:12px;width:8px;background:radial-gradient(circle,currentColor 1px,transparent 1.2px) 0 0/4px 4px}
+.msComposer .msGrip:hover{color:var(--accent)}
+.msComposer .msSection>summary .msFold{margin-left:auto;flex:none;width:15px;height:15px;color:var(--muted)}
+.msComposer .msSection>summary .msInherited,.msComposer .msReuse i{margin:0;width:14px;height:14px;color:var(--ms-color)}
+.msComposer .msSection.msDragging{opacity:.6}
+.msComposer .msSection.msOver{outline:none;box-shadow:0 3px 0 var(--accent)}
+.msComposer .msSection.msOver.msBefore{box-shadow:0 -3px 0 var(--accent)}
+.msComposer .msBody {
+ display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:7px;padding:0 12px 10px 31px;min-width:0;margin:0
+}
+.msComposer :is(.msActions,.msReuse,.msPartSettings,.msOptions,.msSectionFoot,.msHistory,.msQuick){
+ display:flex;align-items:center;gap:7px;min-width:0
+}
+.msComposer .msActions{position:absolute;top:5px;right:33px;gap:0}
+.msComposer .msButton,.msComposer .msPartMenu {
+ min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ background:var(--well);color:var(--text);border:1px solid var(--outline);
+ padding:5px 10px;min-height:30px;border-radius:9px;font-weight:550;font-size:12px;line-height:1.25;
+}
+.msComposer .msButton i,.msComposer .msPartMenu i{width:14px;height:14px;flex:none;color:var(--muted)}
+.msComposer .msButton.msIcon {
+ background:transparent;min-width:27px;min-height:27px;height:27px;padding:0;gap:0;border:0;color:var(--muted);
+ font-size:0;line-height:0;border-radius:7px
+}
+.msComposer .msButton.msIcon i{color:inherit}
+.msComposer .msButton:enabled:hover,.msComposer .msPartMenu:hover,.msComposer .msPartMenu:focus-within{
+ background:var(--raised);color:var(--fg);border-color:var(--hover)
+}
+.msComposer .msActions .msButton:last-child:enabled:hover{color:var(--danger)}
+.msComposer .msButton.msSet,.msComposer .msButton[aria-expanded=true]{background:var(--tint);color:var(--accent)}
+.msComposer .msButton:disabled{opacity:.38}
+.msComposer .msField,.msPanel .msComposer .msField {
+ display:flex;flex:none;gap:5px;align-items:center;margin:0;font-size:11.5px;font-weight:500;color:var(--muted)
+}
+.msComposer .msField select,.msPanel .msComposer .msField select,.msComposer .msBody input.msDirection {
+ width:auto;max-width:100%;min-width:0;appearance:auto;line-height:1.2;font-weight:500;height:29px;
+ font-size:12px;padding:2px 4px 2px 6px;border-radius:8px;color:var(--text);background-color:var(--well)
+}
+.msComposer .msBody input.msDirection {flex:1;padding-inline:9px;min-width:min(135px,100%)}
+.msComposer .msField select[aria-label=Singer]{width:87px}
+.msComposer .msField select[aria-label=Delivery]{width:95px}
+.msComposer .msField select[aria-label=Repeat]{width:50px}
+.msComposer .msPartSettings,.msComposer .msOptions{gap:8px;flex-wrap:wrap}
+.msComposer .msPartSettings .msIcon{margin-left:auto}
+.msComposer .msBody textarea.msWords,#extra .msComposer .msBody textarea.msWords {
+ padding:0 2px;border-radius:4px;border:0;line-height:1.5;min-height:42px;height:45px;
+ max-height:clamp(88px,25dvh,260px);font-size:14px;font-weight:450;color:var(--fg);
+ resize:vertical;overflow:auto;background:transparent;box-shadow:none;scrollbar-width:thin
+}
+.msComposer .msWords:focus-visible{outline:1px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:3px}
+.msComposer .msWords::placeholder{opacity:1;color:var(--dim)}
+.msComposer .msReuse,.msComposer .msWarning,.msComposer .msNothing{font-size:12px;color:var(--muted);line-height:1.45}
+.msComposer .msReuse .msButton{padding:2px 5px;min-height:24px;font-size:11px;color:var(--accent);margin-left:auto}
+.msComposer .msWarning{color:var(--danger)}
+.msComposer .msNothing{margin:auto;text-align:center}
+.msComposer .msSectionFoot {flex-shrink:0;flex-wrap:wrap;justify-content:space-between;padding:1px;gap:6px}
+.msComposer .msPartMenu{position:relative;min-width:27px;padding:0;margin:0}
+.msComposer .msPartMenu select{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0}
+.msComposer .msHistory{gap:2px;margin-left:auto}
+.msComposer .msPartCount{margin-right:6px;color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums}
+.swLyrics .msComposer .msHistory .msIcon{display:none}
+.msComposer .msScreen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@container song (max-width:485px){
+ .msComposer .msField>span,.msComposer .msPartCount{display:none}
+ .msComposer .msBody{padding-inline:12px}
+ .msComposer .msPartSettings{gap:5px}
+ .msComposer .msButton:not(.msIcon){padding-inline:7px;gap:4px}
+}
+@container song (max-width:410px){
+ .msComposer .msPasteOpen.msButton{font-size:0;line-height:0;gap:0;min-width:29px}
+ .msComposer .msQuick{gap:4px}
+ .msComposer .msQuick .msButton:not(.msIcon){padding-inline:6px}
+ .msComposer .msSection>summary{padding:0 7px 0 3px;gap:5px}
+ .msComposer .msActions{right:24px}
+}
+@container song (max-width:335px){
+ .msComposer .msSection[open] .msInherited,.msComposer .msQuick .msButton i{display:none}
+ .msComposer .msActions .msIcon{min-width:23px}
+ .msComposer .msSection[open]>summary strong{max-width:calc(100% - 138px);text-overflow:ellipsis;overflow:hidden}
+ .msComposer .msBody .msField select[aria-label=Singer]{width:70px}
+ .msComposer .msBody .msField select[aria-label=Delivery]{width:76px}
+ .msComposer .msBody .msField select[aria-label=Repeat]{width:43px}
+ .msComposer .msBody{padding-inline:7px}
+}

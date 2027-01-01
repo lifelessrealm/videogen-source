@@ -658,7 +658,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send({'voices':creative.speakers()})
             if route=='/api/identity':
                 return self.send({'app':'video-gen','version':3})
-            if re.fullmatch(r'/((?:app|tools|mesh-viewer|models|creative|editor|audio-tools|workspace|cloud|speech|assistant|updates|connectors|tuning|trash|director|music-studio|studio-system|studio-kit)\.js|(?:style|tools|models|creative|editor|workspace|cloud|assistant|updates|connectors|tuning|trash|director|music-studio|studio-system|studio-kit)\.css|mark\.svg|(?:abyss|halo|pulse|bloom)\.jpg)',route):
+            if re.fullmatch(r'/((?:app|tools|mesh-viewer|models|creative|editor|audio-tools|workspace|cloud|speech|assistant|updates|connectors|tuning|trash|director|music-studio|song-player|song-sections|studio-system|studio-kit)\.js|(?:style|tools|models|creative|editor|workspace|cloud|assistant|updates|connectors|tuning|trash|director|music-studio|song-player|song-sections|songwriter|studio-system|studio-kit)\.css|mark\.svg|(?:abyss|halo|pulse|bloom)\.jpg)',route):
                 content = {'.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg'}
                 return self.send((STATIC/route[1:]).read_bytes(),200,content[Path(route).suffix])
             if re.fullmatch(r'/asset/[0-9a-f]{32}[.][a-z0-9]{2,4}',route):

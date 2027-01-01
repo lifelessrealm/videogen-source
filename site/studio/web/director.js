@@ -157,9 +157,14 @@ window.StudioDirector=(()=>{
   if(before!==d)return;
   resetPlan();d.song=null;d.manual=0;d.pendingSong=d.pendingExport='';change();dirty();draw()
  }
- function existing(item){return replaceSource(()=>{d.mode='existing';d.song=item;d.music=cleanMusic()})}
+ function existing(item){
+  const take=state.jobs.find(j=>'job.'+j.id===item.id&&!j.hiddenLibrary&&j.status==='done'&&j.settings?.model==='music');
+  // The track already exists. Copy only its editable cues, never singer permissions or mix inputs.
+  const lyrics=take?StudioMusic.words(take.settings):'';
+  return replaceSource(()=>{d.mode='existing';d.song=item;d.music=cleanMusic({lyrics})})
+ }
  function planPayload(a){
-  return {action:'plan',song:a.song,bpm:a.mode==='existing'?a.manual:a.music.bpm,duration:a.music.duration,lyrics:structuredLyrics(a.music).slice(0,6000),
+  return {action:'plan',song:a.song,bpm:a.mode==='existing'?a.manual:a.music.bpm,duration:a.music.duration,lyrics:StudioMusic.words(a.music).slice(0,6000),
    style:a.style,preset:a.preset,concept:a.concept.trim()||a.music.prompt.trim().slice(0,900),scenes:a.count,planner:a.planner}
  }
  async function makePlan(a,overrides=[]){
@@ -302,7 +307,7 @@ window.StudioDirector=(()=>{
   const details=[];
   if(resume)details.push('Reconnect only to the saved job. No new work will be queued.');
   else details.push(estimate(shots,song,movie));
-  if(song)details.push('SONG  ·  '+d.music.duration+' s  ·  '+d.music.bpm+' BPM  ·  '+(d.music.musicModel||'ACE-Step')+'\n'+d.music.prompt+'\n'+(d.music.lyrics||'Instrumental')+
+  if(song)details.push('SONG  ·  '+d.music.duration+' s  ·  '+d.music.bpm+' BPM  ·  '+(d.music.musicModel||'ACE-Step')+'\n'+d.music.prompt+'\n'+(StudioMusic.words(d.music)||'Instrumental')+
     (d.music.sections?.length?'\n'+JSON.stringify(d.music.sections,null,2):'')+
     Object.values(d.music.assets).flat().map(a=>'\nGuide · '+a.name).join(''));
   if(shots.length)details.push('VISUALS  ·  '+models[d.model]+'  ·  '+qualities[d.quality]+'  ·  '+ratios[d.ratio]+(d.cast.asset?'\nStart image · '+d.cast.asset.name:''));
@@ -393,7 +398,7 @@ window.StudioDirector=(()=>{
   }
   const advanced=d.music.musicMode==='advanced'&&d.music.sections?.length;
   if(advanced){
-   const desc=el('details');desc.append(el('summary','',advanced+' song sections'),el('p','mv-lines',structuredLyrics(d.music)));
+   const desc=el('details');desc.append(el('summary','',advanced+' song sections'),el('p','mv-lines',StudioMusic.words(d.music)));
    out.append(desc,hint('Edit the arrangement in Music Studio, then copy it again.'))
   }else out.append(field('Lyrics · optional',input('lyrics','[Verse]\nPaste lyrics to guide the scene cues',d.music.lyrics,v=>d.music.lyrics=v,6000,3)));
   out.append(title('02','Art direction'),field('Story',input('concept','A courier races the sunrise across the salt flats…',d.concept,v=>d.concept=v,900,3)),
@@ -414,10 +419,6 @@ window.StudioDirector=(()=>{
   return out
  }
  const getIn=(node,key)=>node.querySelector('#mv-'+key);
- function structuredLyrics(m){
-  if(m.musicMode!=='advanced'||!m.sections?.length)return m.lyrics;
-  return m.sections.map(s=>('['+s.type+']\n'+s.lyrics+'\n').repeat(s.repeat||1)).join('\n').trim()
- }
  function chooseShot(i){pause();which=i;playingFinal=false;draw()}
  function cut(s,i,end){
   const other=d.scenes[i+1],last=other.at+other.seconds;

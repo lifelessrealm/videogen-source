@@ -49,7 +49,7 @@ async function desktop(page,platform){
    const problems=await page.evaluate(tool=>{
     switchTool(tool);
     const failures=[];
-    for(const selector of ['body','.top','#create','#tools','.panel','.preview','#extra','#videoFields','#screen','#strip','#viewer']){
+    for(const selector of ['body','.top','#create','#tools','.panel','.preview','#extra','#videoFields','#songDock','#screen','#strip','#viewer']){
      const el=document.querySelector(selector);
      if(el.scrollWidth>el.clientWidth+2)failures.push(selector+' horizontal overflow');
      if(!['#extra','#videoFields'].includes(selector)&&el.scrollHeight>el.clientHeight+2)failures.push(selector+' vertical overflow');
@@ -58,7 +58,7 @@ async function desktop(page,platform){
      const r=el.getBoundingClientRect();
      if(r.width===0||r.left<0||r.right>innerWidth||r.bottom>innerHeight)failures.push(el.id||el.textContent);
     }
-    if(document.querySelector('.preview').getBoundingClientRect().bottom<innerHeight*.9)failures.push('unused height');
+    if(document.querySelector(tool==='music'?'#songDock':'.preview').getBoundingClientRect().bottom<innerHeight*.9)failures.push('unused height');
     return failures;
    },tool);
    assert.deepEqual(problems,[],platform+' '+width+' × '+height+' '+tool+' '+problems);
