@@ -2,9 +2,13 @@
 
 [Download for Windows and macOS](https://videogen.fun/) · [Report a bug](https://github.com/lifelessrealm/videogen-source/issues/new) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
-Desktop source for **Video Gen 3.3.11**, a local-first creative studio. Bring your existing clips into the timeline, animate captions, generate images, video, music, narration and 3D assets, or ask Studio Assistant to plan an edit. Choose the models and storage location in Settings. Local editing works independently of paid API accounts.
+Desktop source for **Video Gen 3.3.12**, a local-first creative studio. Bring your existing clips into the timeline, animate captions, generate images, video, music, narration and 3D assets, or ask Studio Assistant to plan an edit. Choose the models and storage location in Settings. Local editing works independently of paid API accounts.
 
-## What’s new in 3.3.11
+## What’s new in 3.3.12
+
+* **Swap Studio** puts the original, up to 12 references and optional group matching alongside the preview. Compare finished renders with a draggable divider, zoom in, scrub clips and send results to the timeline.
+
+## Recent updates
 
 * **Apple silicon setup** detects a translated launch and prepares native tools when an older Intel runtime is still installed. For this repair, quit Video Gen and replace Video Gen.app with the full Mac download. Keep your Application Support folder. The in-app updater updates the studio code only.
 * **Songwriter** puts sound controls beside a full lyrics editor. Paste words, reorder sections, link choruses and undo changes. Choose Text to edit the whole song.

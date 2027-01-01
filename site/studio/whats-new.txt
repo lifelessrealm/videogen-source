@@ -1,3 +1,8 @@
+Swap Studio
+* Open Face swap to add a photo or clip and up to 12 references of the same person. For a group, turn on Group shot and identify the person to replace.
+* After rendering, drag the divider to compare the original with your swap. Zoom in, scrub a clip or open a recent swap with its own original.
+* Save a result, reuse its settings or send it straight to Timeline.
+
 Apple silicon setup
 * If an Apple silicon Mac reports that a model needs Apple silicon, quit Video Gen and replace Video Gen.app in Applications with the latest Mac download from videogen.fun. The in-app update alone cannot replace the Mac launcher.
 * The launcher now detects Intel runtimes and sets up native tools. Projects and model files stay in place. Open Models to finish setup for any optional engines.

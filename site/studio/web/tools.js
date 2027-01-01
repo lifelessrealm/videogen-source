@@ -25,7 +25,7 @@ const notes={
  montage:['Music video','Music video','montage','Make music video','Cut your visuals to the beat','Pick a track and arrange up to 32 clips and photos. Each gets one cut, then the sequence repeats for the length of the song. Set a tempo if you know it.'],
  narrate:['Audio','Voice & captions','audio','Create audio'],
  voice:['Voice','Convert vocals','voice','Convert vocals','Start with a clean vocal take','Use isolated lead vocals and a clear 5–10 second sample of the authorized singer. Seed-VC uses the reference for this take. Backing audio starts at zero.'],
- faces:['Face swap','Swap a face','faces','Swap face','Keep the original performance','Choose a photo or clip and add clear references of the replacement. For a group, add a reference of the original person to help keep other faces unchanged.'],
+ faces:['Face swap','Face swap','faces','Swap face','Keep the original performance','Choose a photo or clip and add clear references of the replacement. For a group, add a reference of the original person to help keep other faces unchanged.'],
  reference:['Recast','Recast a scene','reference','Recreate scene','Change the person or outfit','Identify the subject by position and clothing. H3 redraws the scene using your references. Framing and other details can change. Try a short clip first.'],
  mesh:['3D model','New 3D model','mesh','Build 3D model','Start with a model sheet','Use matching views on white or transparent backgrounds, evenly spaced with no labels. Download the GLB for Godot or Blender. Built-in mode can add a texture, spine rig and simple motion. Check the mesh before production use.']
 };
@@ -59,6 +59,7 @@ function switchTool(key,clear=true){
  if(sending)return notice('Wait for the import to finish.');
  if(tool==='narrate'||tool==='image')StudioCreative.leave();
  if(tool==='editor')StudioEditor.leave?.();
+ if(tool==='faces'&&key!=='faces')SwapStudio.leave();
  if(tool==='music'&&key!=='music'){SongPlayer.leave();$('songTools').replaceChildren()}
  tool=key;
  document.body.dataset.tool=key;
@@ -70,6 +71,7 @@ function switchTool(key,clear=true){
  else if(key!=='video'){
   if(!toolPanels[key])buildPanel(key);
   $('extra').replaceChildren(toolPanels[key]);
+  if(key==='faces')SwapStudio.activate();
   if(key==='music')StudioMusic.activate()
  }
  if(clear){active=null;showScenes=key==='video';prev='';recent=''}
@@ -135,18 +137,13 @@ function buildPanel(k){
  }else if(k==='voice'){
   attach('source','Lead vocal · Isolated','audio');attach('reference','Singer sample · 5–10 seconds','audio');attach('backing','Instrumental backing','audio',1,false);
   optional('Variation',seed());info('Use a singer’s voice with permission. Seed-VC takes the first 10 seconds as a reference and converts a performance without training a saved voice model.')
- }else if(k==='faces'||k==='reference'){
-  const face=k==='faces';
-  attach('source','Original photo or clip','visual');attach('reference','New person · Up to '+(face?12:3)+' files','visual',face?12:3);
-  if(face){
-   attach('match','Person to replace','visual',1,false);
-   row(select('detail','Detail','normal',{normal:'Standard',fine:'Fine'}),select('strength','Face blend','1',{'1':'100%','0.9':'90%','0.8':'80%','0.7':'70%','0.6':'60%'}));
-   info('For a group shot, add a clear solo reference of the person to replace. Use authorized faces. InsightFace weights are for noncommercial research unless separately licensed.')
-  }else{
-   panel.append(field('prompt','Who should change?','text','','Replace the person in the red jacket on the left, keeping the same pose and movement.'));
-   row(select('quality','Render size','draft',{draft:'352p · Draft',standard:'480p'}),number('steps','Steps',20,8,40));optional('Variation',seed());
-   info('Experimental · H3 Ref2VA redraws the whole frame. Use authorized likenesses. The original audio is kept. Begin with 4 seconds or a photo.')
-  }
+ }else if(k==='faces'){
+  SwapStudio.mount({panel,attach,select,field,row})
+ }else if(k==='reference'){
+  attach('source','Original photo or clip','visual');attach('reference','New person · Up to 3 files','visual',3);
+  panel.append(field('prompt','Who should change?','text','','Replace the person in the red jacket on the left, keeping the same pose and movement.'));
+  row(select('quality','Render size','draft',{draft:'352p · Draft',standard:'480p'}),number('steps','Steps',20,8,40));optional('Variation',seed());
+  info('Experimental · H3 Ref2VA redraws the whole frame. Use authorized likenesses. The original audio is kept. Begin with 4 seconds or a photo.')
  }else if(k==='mesh'){
   const source=attach('source','Model sheet or cutout','image');
   panel.append(select('method','Reconstruction','silhouette',{
@@ -205,6 +202,7 @@ function redrawFiles(spec){
   action('x','Remove '+a.name,()=>{if(a.file)URL.revokeObjectURL(a.url);items.splice(n,1);redrawFiles(spec);if(!active){prev='';stage(null)}});
   spec.list.append(line)
  });
+ if(tool==='faces'&&Object.values(attachments.faces).includes(spec))SwapStudio.inputsChanged();
  window.StudioKit?.changed(spec);controls();window.draftChanged?.()
 }
 function previewAsset(a){
@@ -239,6 +237,7 @@ function pickFromLibrary(spec){
 let customReady=true;
 function toolControls(){
  customReady=true;
+ if(tool==='faces')SwapStudio.controls();
  if(tool==='music')return StudioMusic.controls();
  if(tool==='editor'){customReady=StudioEditor.controls()!==false;return tool}
  if(tool==='image'||tool==='narrate'){customReady=StudioCreative.controls(tool)!==false;return tool}
@@ -260,8 +259,10 @@ function toolControls(){
 async function toolPayload(k){
  if(k==='editor')return StudioEditor.payload();
  if(k==='image'||k==='narrate')return StudioCreative.payload(k);
+ if(k==='faces')SwapStudio.validate();
  const s={model:k,assets:{}};
  for(const [name,c] of Object.entries(drafts[k])){
+  if(k==='faces'&&name==='groupShot')continue; // Project-only toggle. The engine uses assets.match.
   if(k==='mesh'&&c.closest('[hidden]'))continue;
   if(!c.checkValidity()||(['prompt','duration','steps','bpm'].includes(name)&&!c.value.trim()&&!(k==='montage'&&name==='bpm'))){
    for(let parent=c.closest('details');parent;parent=parent.parentElement?.closest('details'))parent.open=true;
@@ -305,8 +306,10 @@ function loadPanel(s){
  resetPanel(s.model);
  for(const [name,field] of Object.entries(drafts[tool]))if(s[name]!=null)field.value=s[name];
  for(const [role,a] of Object.entries(s.assets)){
-  const spec=attachments[tool][role];if(!spec)continue;spec.items=a.map(x=>({...x,url:x.id.startsWith('job.')?'/media/'+x.id.slice(4):null}));redrawFiles(spec)
+  const spec=attachments[tool][role];if(!spec)continue;
+  spec.items=a.map(x=>({...x,url:tool==='faces'||x.id.startsWith('job.')?assetURL(x.id):null}));redrawFiles(spec)
  }
+ if(s.model==='faces')SwapStudio.restore(s);
  if(s.model==='music')window.StudioMusic?.restore?.(s);
  controls();notice('Loaded your settings and original files.')
 }
@@ -321,9 +324,10 @@ function sendAsset(j,key,role){
  if(role==='soundtrack'&&j.settings.bpm)drafts.montage.bpm.value=j.settings.bpm;
  prev='';stage(null);notice('Added to '+notes[key][0]+'.')
 }
-function outputActions(j){
+function outputActions(j,add=(symbol,title,fn)=>{
+ const b=button(title,fn,'small');b.prepend(glyph(symbol));$('nextSteps').append(b)
+}){
  const ext=fileExt(j);
- const add=(symbol,title,fn)=>{const b=button(title,fn,'small');b.prepend(glyph(symbol));$('nextSteps').append(b)};
  if(['mp3','wav','flac','png','mp4'].includes(ext))add('timeline','Add to timeline',()=>{switchTool('editor');StudioEditor.addJob(j)});
  if(['mp3','wav','flac','mp4'].includes(ext))add('audio','Audio & captions',()=>{switchTool('narrate');StudioCreative.addJob(j,'narrate')});
  if(ext==='png')add('image','Edit picture',()=>{switchTool('image');StudioCreative.addJob(j,'image')});

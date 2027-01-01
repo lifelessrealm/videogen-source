@@ -159,7 +159,7 @@ async function mock(route){
   await page.fill('#trashQuery','');
   await click('#trashPurge');
   assert.match(await page.innerText('#trashReview'),/7 items excluded/);
-  await click(yes);await visible(row(3));
+  await click(yes);await gone(row(14));await visible(row(3));
   assert.deepEqual(changes().at(-1).items.map(r=>r.id),[id(13),id(14)]);
   assert.ok(await page.isDisabled('#trashPurge'));
   await click('#trashRestore');await click(yes);await visible('.trashEmpty');

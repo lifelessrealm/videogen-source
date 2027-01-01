@@ -274,6 +274,7 @@ async function restoreProject(id,version){
     const spec=attachments[k][key];if(!spec)continue;spec.items=assets.map(a=>({...a,url:assetURL(a.id)}));redrawFiles(spec)
    }
   }
+  if(draft.panels.faces)SwapStudio.restore(draft.panels.faces);
   if(draft.panels.music)window.StudioMusic?.restore?.(draft.panels.music);
   window.StudioDirector?.load(draft.director);
   StudioEditor.load(draft.editor);
