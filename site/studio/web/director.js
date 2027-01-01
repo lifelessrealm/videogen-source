@@ -2,7 +2,7 @@
 // The Director owns a draft. Only reviewed jobs are queued, one at a time.
 // Persist IDs immediately, so reopening a project can pick up an interrupted cut.
 window.StudioDirector=(()=>{
- const cameras={auto:'As written',locked:'Static',push:'Push in',pull:'Pull back',orbit:'Orbit',track:'Tracking',aerial:'Aerial',handheld:'Handheld'};
+ const cameras={auto:'As written',locked:'Static',push:'Push in',pull:'Pull back',panleft:'Pan left',panright:'Pan right',rise:'Rise',orbit:'Orbit',track:'Tracking',aerial:'Aerial',handheld:'Handheld'};
  const styles={cinema:'Film',neon:'Neon',mono:'Mono',performance:'Stage performance',narrative:'Story film',dream:'Dreamscape',animation:'Painted animation',abstract:'Abstract motion'};
  const presets={story:'Short film',concert:'Live performance',travel:'Road movie',visualizer:'Abstract visualizer'};
  const looks={neon:'Electric magenta and cyan neon, glossy reflections, deep shadows',mono:'High contrast monochrome photography, silver highlights, deep blacks',cinema:'Cinematic realism, layered depth, film grain, amber rim lighting',performance:'Live concert, moving stage lights, handheld performance photography',narrative:'Narrative short film, motivated camera, natural light',dream:'Surreal dreamscape, luminous atmospheric color',animation:'Expressive hand-drawn animation, painted backgrounds',abstract:'Rhythmic kinetic sculpture, bold geometric forms'};

@@ -34,6 +34,18 @@ class FineTuningTests(unittest.TestCase):
         self.assertIn('dolly',h['55']['inputs']['prompt'])
         self.assertEqual(s['prompt'],self.params['prompt'])
 
+    def test_camera_directions_reach_both_video_models(self):
+        for camera,phrase in [('panleft','to the left'),('panright','to the right'),('rise','rises vertically')]:
+            for model in ('wan','h3'):
+                with self.subTest(camera=camera,model=model):
+                    settings=server.settings(dict(self.params,model=model,camera=camera,lens='portrait'))
+                    prompt=(engine.workflow(settings)['6']['inputs']['text'] if model=='wan'
+                            else h3.build_graph(settings)['55']['inputs']['prompt'])
+                    self.assertIn(self.params['prompt'],prompt)
+                    self.assertIn(phrase,prompt)
+                    self.assertIn('85 mm',prompt)
+                    self.assertEqual(settings['prompt'],self.params['prompt'])
+
     def test_validation_and_defaults(self):
         for edits in [dict(cfg=15),dict(shift=True),dict(steps=81),dict(tile='big'),dict(sampler='node'),
                       dict(model='h3',sampler='uni_pc'),dict(scheduler='unsafe'),dict(seedMode=1),

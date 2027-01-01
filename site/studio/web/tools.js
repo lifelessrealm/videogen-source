@@ -19,7 +19,7 @@ fileTypes.visual=fileTypes.image+','+fileTypes.video;
 const notes={
  editor:['Timeline','Timeline Studio','timeline','Export video'],
  image:['Image','Image studio','image','Generate image'],
- video:['Video','New video','film','Generate video'],
+ video:['Video','Shot Studio','film','Generate video'],
  edit:['Resize','Export video','edit','Export MP4','Set the final frame size','Keep the full picture with bars or crop the edges to fill the frame. Choose Lanczos for a fast export or Real-ESRGAN to enhance detail in short clips.'],
  music:['Music','New song','music','Generate song','Give your song a starting point','Choose a style below or describe the instruments, mood and vocal delivery. Leave lyrics empty for instrumental music.'],
  montage:['Music video','Quick montage','montage','Make music video','Cut your visuals to the beat','Pick a track and arrange up to 32 clips and photos. Each gets one cut, then the sequence repeats for the length of the song. Set a tempo if you know it.'],
@@ -92,7 +92,7 @@ function switchTool(key,clear=true){
   if(key==='faces')SwapStudio.activate();
   if(key==='music')StudioMusic.activate()
  }
- if(clear){active=null;showScenes=key==='video';prev='';recent=''}
+ if(clear){active=null;showScenes=key==='video'&&!ShotStudio.takes().length;prev='';recent=''}
  openView('create');paint();
 }
 function buildPanel(k){

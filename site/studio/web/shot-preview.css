@@ -1,0 +1,80 @@
+/* Shot Studio. Keep the composition window independent of panel and fullscreen size. */
+#screen .shot-stage {
+ position:absolute;inset:0;display:grid;place-items:center;container-type:size;
+ background:#0c0d11;color:#fff;isolation:isolate;overflow:hidden;user-select:none;
+}
+#screen .shot-backdrop {
+ position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;
+ filter:blur(28px) brightness(.45) saturate(.85);opacity:.72;pointer-events:none;
+}
+#screen .shot-frame {
+ position:relative;overflow:hidden;background:#101116;box-shadow:0 0 0 1px #ffffff20,0 0 30px #0005;
+ width:min(100cqw,calc(100cqh * var(--shot-aspect,1.7778)));aspect-ratio:var(--shot-aspect,1.7778);
+ display:grid;place-items:center;
+}
+#viewer #screen .shot-frame img.hero {
+ display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;
+}
+#screen .shot-frame.show-thirds::before {
+ content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:
+  linear-gradient(#fffa,#fffa) 33.333% 0/1px 100% no-repeat,
+  linear-gradient(#fffa,#fffa) 66.667% 0/1px 100% no-repeat,
+  linear-gradient(#fffa,#fffa) 0 33.333%/100% 1px no-repeat,
+  linear-gradient(#fffa,#fffa) 0 66.667%/100% 1px no-repeat;
+ filter:drop-shadow(0 1px 1px #0006);
+}
+#screen :is(.shot-badge,#shot-grid) {
+ position:absolute;top:clamp(7px,2.65cqh,16px);display:flex;align-items:center;justify-content:center;
+ color:#fff;background:#101118aa;border:1px solid #ffffff36;border-radius:10px;
+ backdrop-filter:blur(16px);box-shadow:0 2px 9px #0002;z-index:2;height:31px;
+}
+#screen .shot-badge {
+ left:clamp(8px,2.4cqw,16px);gap:7px;padding:0 10px;
+ font-size:11.5px;line-height:1;letter-spacing:.1px;font-weight:600;
+}
+#screen .shot-badge svg {width:15px;height:15px;color:#ffbd95}
+#screen .shot-source {color:#e1dfe6;font-weight:450}
+#screen #shot-grid {right:clamp(8px,2.4cqw,16px);width:32px;padding:0}
+#screen #shot-grid svg {width:17px;height:17px}
+#screen #shot-grid:hover {background:#121319e6}
+#screen #shot-grid[aria-pressed=true] {border-color:#ffb07a;color:#ffb07a;background:#221a18dd}
+#screen .shot-unavailable {font-size:12px;color:#cdcdd4}
+#caption .shot-scene-name {
+ position:absolute;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap;overflow:hidden;
+}
+:is(#caption,#screen) .shot-transport {
+ display:flex;align-items:center;gap:clamp(8px,.9vw,15px);height:36px;
+ white-space:nowrap;line-height:1;min-width:0;width:100%;user-select:none;
+}
+#screen .shot-stage .shot-transport {
+ position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
+ width:min(570px,95%);height:52px;color:white;--fg:white;--base:#111;
+ --muted:#f3f3f6;--outline:#ffffff44;--edge:#ff9561;z-index:3;
+ border-radius:30px;padding:0 17px 0 9px;background:#101119c9;
+ border:1px solid #ffffff38;backdrop-filter:blur(18px);
+}
+.shot-transport #shot-play {
+ flex:0 0 31px;width:31px;height:31px;padding:0;
+ border:0;border-radius:50%;background:var(--fg);color:var(--base);
+}
+.shot-transport #shot-play:hover {background:var(--edge);color:#171017}
+.shot-transport #shot-play svg {width:16px;height:16px}
+.shot-transport #shot-time {
+ flex:none;font-variant-numeric:tabular-nums;font-size:11.5px;
+ font-weight:550;color:var(--muted);letter-spacing:.08px;
+}
+.shot-transport #shot-seek {
+ flex:1;min-width:0;appearance:none;width:0;height:30px;cursor:pointer;margin:0;padding:0;
+ border:none;border-radius:6px;box-shadow:none;touch-action:pan-y;
+ background:linear-gradient(to right,var(--edge) var(--played),var(--outline) var(--played)) center / 100% 4px no-repeat;
+}
+.shot-transport #shot-seek::-webkit-slider-thumb {
+ appearance:none;width:12px;height:12px;border:0;border-radius:50%;
+ background:var(--edge);box-shadow:0 1px 4px #0003;
+}
+.shot-transport #shot-seek::-moz-range-thumb {
+ width:12px;height:12px;border:0;border-radius:50%;background:var(--edge);
+}
+.shot-transport #shot-seek:hover::-webkit-slider-thumb {box-shadow:0 0 0 4px var(--tint)}
+:is(#shot-play,#shot-seek,#shot-grid):focus-visible {outline:2px solid var(--edge);outline-offset:2px}

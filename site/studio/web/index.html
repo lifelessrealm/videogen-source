@@ -6,7 +6,7 @@
 <meta name="studio" content="__TOKEN__">
 <meta name="theme-color" content="#16171e">
 <title>Video Gen</title>
-<script src="/tools.js?v=45"></script>
+<script src="/tools.js?v=46"></script>
 <link rel="stylesheet" href="/style.css?v=44">
 <link rel="stylesheet" href="/tools.css?v=44">
 <link rel="stylesheet" href="/workspace.css?v=44">
@@ -24,7 +24,7 @@
 <script src="/models.js?v=44" defer></script>
 <script src="/workspace.js?v=44" defer></script>
 <link rel="stylesheet" href="/tuning.css?v=44">
-<script src="/tuning.js?v=44" defer></script>
+<script src="/tuning.js?v=46" defer></script>
 <script src="/speech.js?v=44" defer></script>
 <link rel="stylesheet" href="/music-studio.css?v=44">
 <link rel="stylesheet" href="/director.css?v=44">
@@ -38,7 +38,9 @@
 <script src="/swap-settings.js?v=44" defer></script>
 <script src="/swap-viewer.js?v=44" defer></script>
 <script src="/swap-studio.js?v=44" defer></script>
-<script src="/app.js?v=44" defer></script>
+<script src="/shot-preview.js?v=46" defer></script>
+<script src="/shot-studio.js?v=46" defer></script>
+<script src="/app.js?v=46" defer></script>
 <script src="/cloud.js?v=44" defer></script>
 <link rel="stylesheet" href="/updates.css?v=44">
 <link rel="stylesheet" href="/connectors.css?v=44">
@@ -56,13 +58,15 @@
 <script src="/assistant.js?v=44" defer></script>
 <script src="/trash.js?v=44" defer></script>
 <script src="/director-player.js?v=44" defer></script>
-<script src="/director.js?v=44" defer></script>
-<script src="/studio-kit.js?v=44" defer></script>
+<script src="/director.js?v=46" defer></script>
+<script src="/studio-kit.js?v=46" defer></script>
 <script src="/studio-system.js?v=44" defer></script>
 <script src="/updates.js?v=44" defer></script>
 <link rel="stylesheet" href="/director-player.css?v=44">
 <link rel="stylesheet" href="/director-launch.css?v=44">
 <link rel="stylesheet" href="/timeline-studio.css?v=45">
+<link rel="stylesheet" href="/shot-studio.css?v=46">
+<link rel="stylesheet" href="/shot-preview.css?v=46">
 </head>
 <body>
 <header class="top pywebview-drag-region">
@@ -111,23 +115,30 @@
 <main id="create">
 <div id="tools" class="glass" role="group" aria-label="Studio tools"></div>
 <section class="panel glass" aria-labelledby="heading">
-<div class="row heading"><h1 id="heading">New video</h1><div id="songTools"></div><div id="swapTools"></div><div id="vocalTools"></div><button id="reset" title="Reset controls" aria-label="Reset controls"><i data-icon="reset"></i>Reset</button></div>
+<div class="row heading"><h1 id="heading">Shot Studio</h1><button id="fineTune" class="small" aria-haspopup="dialog"><i data-icon="sliders"></i>Fine-tune</button><div id="songTools"></div><div id="swapTools"></div><div id="vocalTools"></div><button id="reset" title="Reset controls" aria-label="Reset controls"><i data-icon="reset"></i>Reset</button></div>
 <div class="fields" id="videoFields">
-<div><label for="model">Model</label><div class="select model"><div id="modelMark"></div><select id="model"><option value="wan">Wan 2.2 · 5B</option><option value="h3">MiniMax H3</option></select><small id="modelType">Local</small><i data-icon="down"></i></div></div>
-<div><div class="row"><label for="prompt">Prompt</label><div class="quick"><button id="enhanceKit" title="Enhance this prompt">Enhance</button><button id="board"><i data-icon="board"></i>Storyboard</button><button id="inspire"><i data-icon="dice"></i>Inspire me</button></div></div>
+<div><label for="model">Video model</label><div class="select model"><div id="modelMark"></div><select id="model"><option value="wan">Wan 2.2 · 5B</option><option value="h3">MiniMax H3</option></select><small id="modelType">Local</small><i data-icon="down"></i></div></div>
+<div><div class="row"><label for="prompt">Prompt</label><div class="quick"><button id="enhanceKit" title="Enhance this prompt"><i data-icon="stars"></i>Enhance</button><button id="board" title="Storyboard" aria-label="Storyboard"><i data-icon="board"></i>Storyboard</button><button id="inspire" title="Inspire me" aria-label="Inspire me"><i data-icon="dice"></i>Inspire me</button></div></div>
 <div class="prompt"><textarea id="prompt" maxlength="2400" placeholder="Describe your scene, the movement, and how the camera follows it…"></textarea><div><span id="count">0 / 2400</span></div></div></div>
 <div><div class="row"><label for="image">Start frame <em>Optional</em></label><button id="cast"><i data-icon="reference"></i>Characters</button></div>
 <div id="drop"><input type="file" hidden id="image" accept="image/png,image/webp,image/jpeg">
 <button id="pick"><i data-icon="upload"></i><span>Drop an image or <strong>browse</strong></span></button>
 <div id="picked" hidden><img id="still" alt="Starting frame"><span id="stillName"></span><button id="clearImage" title="Remove image" aria-label="Remove image"><i data-icon="x"></i></button></div></div></div>
-<div><label id="shape">Aspect ratio</label><div id="ratios" role="group" aria-labelledby="shape">
-<button data-ratio="wide" class="on"><b></b>16:9</button><button data-ratio="tall"><b></b>9:16</button><button data-ratio="square"><b></b>1:1</button></div></div>
-<div class="two"><div><label for="duration">Duration</label><div class="select"><i data-icon="clock"></i><select id="duration"></select><i data-icon="down"></i></div></div><div><label for="quality">Render size</label><div class="select"><select id="quality"><option value="draft">Draft</option><option value="standard" selected>Standard</option><option value="high">High</option></select><i data-icon="down"></i></div></div></div>
+<div><div class="row"><label id="motionLabel" for="shotCamera">Camera motion</label>
+<div class="select"><select id="shotCamera" title="All camera directions"></select><i data-icon="down"></i></div></div>
+<div id="shotMoves" role="group" aria-labelledby="motionLabel"></div></div>
+<div id="shotOutput">
+<div><label for="format">Format</label><div class="select"><select id="format"><option value="wide">16:9</option><option value="tall">9:16</option><option value="square">1:1</option></select><i data-icon="down"></i></div></div>
+<div><label for="duration">Duration</label><div class="select"><select id="duration"></select><i data-icon="down"></i></div></div>
+<div><label for="quality">Quality</label><div class="select"><select id="quality"><option value="draft">Draft</option><option value="standard" selected>Standard</option><option value="high">High</option></select><i data-icon="down"></i></div></div>
+</div>
 <div id="audioRow" class="row" hidden><label for="audio"><i data-icon="volume"></i>Include generated audio</label><input id="audio" type="checkbox" checked></div>
 <div class="outputLine"><label for="exportSize">Export size</label><div class="select"><select id="exportSize"><option value="original">Original</option><option value="hd">1080p · Upscale</option><option value="uhd">4K · Upscale</option></select><i data-icon="down"></i></div></div>
 <div id="shotBox" hidden><label for="shots">Shot directions <em>One per line · Optional</em></label><textarea id="shots" maxlength="15000" placeholder="Push closer to the subject.&#10;Pan toward the horizon."></textarea></div>
-<details id="advanced"><summary><i data-icon="sliders"></i>Advanced settings<i data-icon="down"></i></summary><div class="two"><div><label for="seed">Seed</label><input type="number" id="seed" min="0" max="4294967295" placeholder="Random"></div><div><label for="steps">Steps</label><input type="number" id="steps" value="20" min="8" max="80"></div></div>
-<div id="negRow"><label for="negative">Negative prompt</label><textarea id="negative" maxlength="1600" placeholder="What should be left out?">blurry, distorted, low quality, watermarks, text overlays, flicker</textarea></div></details>
+<dialog id="tuneDialog" aria-labelledby="tuneLabel">
+<div class="row"><h2 id="tuneLabel">Fine-tune video</h2><button class="small" id="tuneDone">Done</button></div>
+<div id="advanced"><div class="two"><div><label for="seed">Seed</label><input type="number" id="seed" min="0" max="4294967295" placeholder="Random"></div><div><label for="steps">Steps</label><input type="number" id="steps" required value="20" min="8" max="80"></div></div>
+<div id="negRow"><label for="negative">Negative prompt</label><textarea id="negative" maxlength="1600" placeholder="What should be left out?">blurry, distorted, low quality, watermarks, text overlays, flicker</textarea></div></div></dialog>
 </div>
 <div id="extra" hidden></div>
 <div class="submit"><div id="warning" hidden></div><button id="go" disabled><i data-icon="stars"></i><span id="goText">Starting engine…</span></button><p id="info"></p></div>
@@ -135,9 +146,12 @@
 <section class="preview glass" aria-label="Preview and inspiration">
 <div id="viewer">
   <div class="row heading">
-    <h2>Preview</h2>
+    <h2 id="previewTitle">Preview</h2>
+    <span id="shotSpec"></span>
     <span id="tag" hidden></span>
     <div id="actions">
+      <button class="small" id="motionDraft" hidden title="Return to the motion preview"><i data-icon="film"></i>Motion preview</button>
+      <button class="small" id="useScene" hidden>Use this scene</button>
       <button class="small" id="reuse" hidden><i data-icon="reset"></i>Reuse settings</button>
       <a id="download" class="small" hidden download><i data-icon="save"></i>Save MP4</a>
       <div id="paging" role="group" aria-label="Browse scenes">

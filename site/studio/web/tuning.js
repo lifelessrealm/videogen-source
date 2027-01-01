@@ -37,7 +37,7 @@ window.VideoTuning = (()=>{
   w=add('tuneDecode');wan.push(w);
   field(w,'tile','Decoder tile size',{small:'256 px · Lower memory',balanced:'384 px · Balanced',large:'640 px · More memory'});
   const c=add('two');
-  field(c,'camera','Camera',{auto:'As written',locked:'Static',push:'Push in',pull:'Pull back',orbit:'Orbit',track:'Tracking',aerial:'Aerial',handheld:'Handheld'});
+  field(c,'camera','Camera',{auto:'As written',locked:'Locked',push:'Push in',pull:'Pull back',panleft:'Pan left',panright:'Pan right',rise:'Rise',orbit:'Orbit',track:'Tracking',aerial:'Aerial',handheld:'Handheld'});
   field(c,'lens','Lens',{auto:'As written',wide:'18 mm · Wide',normal:'35 mm · Natural',portrait:'85 mm · Portrait',macro:'100 mm · Macro'});
   add('tuneHint','Camera and lens add directions to the prompt. The model interprets the movement.');
   const l=add('two');linked.push(l);
@@ -62,12 +62,12 @@ window.VideoTuning = (()=>{
  function sync(){
   if(!profiles)return;
   linked.forEach(x=>x.hidden=!linkedVideo());
-  const s=read();
+  const s=read();ShotStudio.sync();
   for(const b of profiles.children)b.setAttribute('aria-pressed',String(+$('steps').value===+b.dataset.steps&&s.sampler===defaults(modelKey).sampler&&s.scheduler==='simple'&&(modelKey==='h3'||(s.cfg===+b.dataset.cfg&&s.shift===+b.dataset.shift))))
  }
  function valid(){
   if(model()==='wan')for(const input of [fields.cfg,fields.shift])if(!input.checkValidity()){
-   $('advanced').open=true;input.focus();input.reportValidity();return false
+   ShotStudio.fineTune(input);input.reportValidity();return false
   }
   return true
  }

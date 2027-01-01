@@ -1,3 +1,8 @@
+Shot Studio
+* Open Video to compose a shot, choose a starting frame and try six camera shortcuts. Use the camera menu for more directions, including Orbit and Tracking.
+* Play or scrub a motion preview on the still and turn on the framing grid. The preview uses no generation time. Actual camera movement depends on the model.
+* Open Fine-tune for lens, seed and sampler controls. Pick a recent take to reuse its settings or send it to Timeline.
+
 Timeline Studio
 * Scrub the time ruler or jump between cuts. Drag across Overview to navigate a long project without losing your zoom.
 * Trim video on a source filmstrip, step one frame at a time and reorder clips with Earlier and Later. Select a transition between shots to preview it.

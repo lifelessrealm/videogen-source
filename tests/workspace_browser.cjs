@@ -67,11 +67,12 @@ const fs=require('node:fs'),path=require('node:path');
   await page.setInputFiles('#workBody input[type=file]',picture);
   await action('Save character');await action('Apply');
   await page.waitForSelector('#picked');
-  await click('#advanced summary');
+  await click('#fineTune');
   await page.selectOption('#tune-camera','orbit');
   await page.selectOption('#tune-sampler','heun');
   await page.selectOption('#tune-seedMode','locked');
   await page.selectOption('#tune-continuity','cut');
+  await click('#tuneDone');
   // Two tools share a single import, so both references must remap to one fresh ID.
   await page.evaluate(async()=>{
    const asset=(await snapshot()).video.asset;
@@ -82,7 +83,9 @@ const fs=require('node:fs'),path=require('node:path');
   await action('Save version');await page.waitForSelector('#workBody select');
   await click('#closeWork');
   await page.selectOption('#model','wan');
+  await click('#fineTune');
   await page.fill('#tune-cfg','7.5');
+  await click('#tuneDone');
   await click('#clearImage');await page.fill('#prompt','Changed draft');
   await click('#tools [data-tool=mesh]');await click('#projects');
   await page.locator('#workBody select').selectOption({index:1});await action('Open');

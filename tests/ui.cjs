@@ -122,7 +122,7 @@ async function checkUI(page) {
   assert.equal(await page.inputValue('#seed'), '42');
   await click('#reset');
   await page.selectOption('#model', 'wan');
-  await click('[data-ratio="tall"]');
+  await page.selectOption('#format', 'tall');
   await page.selectOption('#duration', '300');
   await page.selectOption('#exportSize', 'uhd');
   await visible('#shots');
