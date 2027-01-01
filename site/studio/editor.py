@@ -86,6 +86,41 @@ def _sources(app, s):
             for role, extensions in [('visuals', pipe.IMG | pipe.VID), ('sound', pipe.AUD)]}
 
 
+def _brand_logo(app, raw):
+    if not isinstance(raw, dict) or not isinstance(raw.get('id'), str) or not re.fullmatch(
+            r'[a-f0-9]{32}\.(?:png|jpg|jpeg|webp)', raw['id']):
+        raise ValueError('Choose an imported PNG, JPEG or WebP logo.')
+    logo = dict(id=raw['id'], name=Path(_name(raw.get('name'), 240).replace('\\', '/')).name,
+                width=_number(raw, 'width', 14, 4, 35), opacity=_number(raw, 'opacity', 100, 5, 100),
+                corner=_choice(raw, 'corner', 'tr', ('tl', 'tr', 'bl', 'br')))
+    source = media.resolve(app, logo, pipe.IMG)
+    if source.stat().st_size > 10 * 1024**2:
+        raise ValueError('Choose a logo under 10 MB.')
+    return logo, source
+
+
+def _logo_layer(app, settings, tmp):
+    """Render just the first frame. Never pass a user-supplied graphic to the filter parser."""
+    from PIL import Image, ImageOps
+    logo, source = _brand_logo(app, settings['logo'])
+    width, height = settings['width'], settings['height']
+    with Image.open(source, formats=('PNG', 'JPEG', 'WEBP')) as file:
+        if file.width * file.height > 16_000_000:
+            raise ValueError('Use a smaller logo up to 16 megapixels.')
+        image = ImageOps.exif_transpose(file).convert('RGBA')
+    factor = min(width * logo['width'] / 100 / image.width, height * .22 / image.height)
+    image = image.resize(tuple(max(1, round(side * factor)) for side in image.size), Image.Resampling.LANCZOS)
+    image.putalpha(image.getchannel('A').point(lambda a: a * logo['opacity'] / 100))
+    path = tmp / 'brand.png'
+    image.save(path)
+    x, y = round(width * .035), round(height * .035)
+    if logo['corner'][1] == 'r':
+        x = width - image.width - x
+    if logo['corner'][0] == 'b':
+        y = height - image.height - y
+    return path, x, y
+
+
 def _layout(s):
     """Quantize *boundaries* to whole frames, including overlapping transitions."""
     fps = s['fps']
@@ -117,6 +152,8 @@ def settings(app, payload):
              preset=_choice(payload, 'preset', 'custom', ('custom', 'youtube', 'reels', 'square', 'shorts', 'uhd')),
              captions=[], assets={})
     s['fps'] = int(s['fps'])
+    if payload.get('logo') is not None:
+        s['logo'], _ = _brand_logo(app, payload['logo'])
     for option in ('denoise', 'stabilize', 'interpolate', 'sharpen'):
         s[option] = payload.get(option) is True
     if s['interpolate']:
@@ -186,6 +223,15 @@ def settings(app, payload):
             cue['y'] = _number(item, 'y', {'subtitle': 88, 'title': 50, 'top': 12}[cue['style']], 0, 100)
         if cue['at'] >= s['duration']:
             raise ValueError('A caption starts after the last frame. Move it earlier or extend the video.')
+        starts = item.get('karaoke')
+        if starts is not None:
+            if (not isinstance(starts, list) or not 1 <= len(starts) <= 64
+                    or len(starts) != len(cue['text'].split())
+                    or any(type(n) not in (int, float) or not 0 <= n <= 1 for n in starts)
+                    or starts[0] != 0 or starts != sorted(starts)):
+                raise ValueError('Check the lyric word timings or remove the karaoke effect.')
+            cue['karaoke'] = starts
+            cue['waitingColor'] = _color(item, 'waitingColor', '#ffffff')
         s['captions'].append(cue)
     s['width'], s['height'] = pipe.dims(s['export'], s['ratio'])
     return s, '.mp4'
@@ -273,6 +319,14 @@ def _caption_body(item, w, h, x, y, placed):
     # Escape user data first. Never interpret pasted ASS tags or insert event lines.
     text = item['text'].translate(str.maketrans({'{': '｛', '}': '｝', '\\': '＼'}))
     text = '\n'.join(text.splitlines())
+    if item.get('karaoke') and motion == 'none':
+        # ASS karaoke uses centiseconds. Quantize absolute word starts before differencing.
+        ends = [round(item['seconds'] * at * 100) for at in [*item['karaoke'], 1]]
+        words = iter(zip(ends, ends[1:]))
+        def highlight(match):
+            start, end = next(words)
+            return rf'{{\k{end-start}}}' + match[0]
+        text = re.sub(r'\S+', highlight, text)
     if motion == 'words':
         # Keep the text in place, including line breaks, while words appear.
         count = max(1, len(re.findall(r'\S+', text)))
@@ -329,7 +383,9 @@ def _subtitles(path, s, families=None):
         depth = max(shadow, size*.16) if box else shadow
         key = fonts.choice(item.get('font', 'Arial'))
         family = (families or {}).get(key, key if key in FONTS else 'Arial')
-        spec = (f"{family},{size},{color},&HFF000000,{stroke},{bg},"
+        secondary = (_ass_color(item.get('waitingColor', '#ffffff'))
+                     if item.get('karaoke') and item.get('animation') == 'none' else '&HFF000000')
+        spec = (f"{family},{size},{color},{secondary},{stroke},{bg},"
                 f'{bold},{italic},0,0,100,100,0,0,{4 if box else 1},{outline:.2f},{depth:.2f},'
                 f'{alignment},{w//17},{w//17},{h//12},1')
         if spec not in styles:
@@ -543,6 +599,11 @@ def _build(app, s, tmp, report, cancel, audio_only=None):
         raise ValueError('No audible tracks match this source. Unmute a track or choose a different mix.')
     if audio_only is None:
         picture = _sequence(graph, s, layout)
+        if s.get('logo'):
+            logo, x, y = _logo_layer(app, s, tmp)
+            args += [*pipe.NOEXT, '-i', logo]
+            graph.append(f'{picture}[{stream}:v:0]overlay=x={x}:y={y}:eof_action=repeat[branded]')
+            picture = '[branded]'
         if s['captions']:
             path = tmp / 'titles.ass'
             font_dir = tmp / 'typefaces'

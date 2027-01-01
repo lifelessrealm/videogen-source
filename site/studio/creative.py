@@ -443,6 +443,9 @@ def _phrases(piece, limit):
     """Split using measured word boundaries, retaining the original language's spacing."""
     words = piece.get('words') if limit else None
     if not words:
+        if limit == 1:
+            # Karaoke requires word boundaries. A full segment is not a timed word.
+            return
         yield piece
         return
     group = []

@@ -8,13 +8,17 @@ import traceback
 from pathlib import Path
 
 
-def initialize_media():
+def initialize_media(*, offline=False):
     # Use the user's existing tools when present, otherwise the app-local pair.
     import shutil
     if not (shutil.which('ffmpeg') and shutil.which('ffprobe')):
         try:
             import ffmpeg_binaries as tools
-            tools.init()
+            # Import discovers cached tools. init() also downloads a missing pair.
+            if not offline:
+                tools.init()
+            if not (tools.FFMPEG_PATH and tools.FFPROBE_PATH):
+                return
             os.environ['PATH'] = str(Path(tools.FFMPEG_PATH).parent) + os.pathsep + os.environ.get('PATH', '')
         except ImportError:
             pass
@@ -22,7 +26,7 @@ def initialize_media():
 
 def _working(app):
     with app.lock:
-        return app.models.busy or app.current or (not app.paused and any(
+        return app.models.busy or app.current or (getattr(app, 'portable_lock', None) and app.portable_lock.locked()) or (not app.paused and any(
             j['status'] in ('queued','rendering','stopping') for j in app.jobs))
 
 
@@ -187,23 +191,23 @@ def show(app, url, token):
             if key != token:
                 return {'error':'Permission denied.'}
             import cloud
-            return cloud.handle(payload)
+            return app.network.call('cloud',payload,cloud.handle)
 
         def assistant(self, key, payload):
             if key != token or app.updater.restarting:
                 return {'error':'Unavailable.'}
-            return app.assistant.handle(payload, native=True)
+            return app.network.call('assistant',payload,lambda data:app.assistant.handle(data,native=True))
 
         def connectors(self, key, payload):
             if key != token or app.updater.restarting:
                 return {'error':'Unavailable.'}
             import connectors
-            return connectors.handle(payload)
+            return app.network.call('connectors',payload,connectors.handle)
 
         def updates(self, key, payload):
             if key != token:
                 return {'error':'Permission denied.'}
-            return app.updater.handle(payload)
+            return app.network.call('updates',payload,app.updater.handle)
 
         def controls(self, key, action):
             if key != token:

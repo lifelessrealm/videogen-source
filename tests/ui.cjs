@@ -33,6 +33,12 @@ async function mockStudio(route) {
     return route.fulfill({ status: 403 });
   }
   if (pathname === '/api/state') return route.fulfill({ json: state });
+  if (pathname === '/api/system') {
+    const input=request.postDataJSON();
+    if(input.action==='offline')state.offline=input.enabled;
+    return route.fulfill({json:{offline:!!state.offline, threads:12,cpu:16,ram:32*2**30,available:18*2**30,
+      free:2**40,disk:2**41,gpus:[{name:'Test GPU',capacity:12288,used:2600,usage:33,temp:63}]}});
+  }
   if (pathname === '/api/upload') return route.fulfill({ json: { id: 'a'.repeat(32) + '.jpg' } });
   if (pathname === '/api/render') {
     payload = request.postDataJSON();
@@ -173,6 +179,12 @@ async function checkUI(page) {
   assert.ok(await page.isDisabled('#go'));
   await click('#system');
   await visible('#dialog');
+  await visible('.sysMeter:first-child');
+  assert.match(await page.locator('.sysStats').innerText(),/63 °C/);
+  await click('#offlineToggle');
+  await page.waitForSelector('html.vg-offline');
+  await click('#offlineToggle');
+  await page.waitForSelector('html:not(.vg-offline)');
   await click('#dismiss');
   assert.deepEqual(errors, []);
 }

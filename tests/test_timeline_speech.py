@@ -106,7 +106,7 @@ class TimelineSpeechTests(unittest.TestCase):
             video.assert_called_once()
 
     def test_rejects_invalid_settings_and_muted_master(self):
-        for options in [None, 'enabled', dict(source='../data'), dict(words=True), dict(words=1),
+        for options in [None, 'enabled', dict(source='../data'), dict(words=True), dict(words=2),
                         dict(words=3.0), dict(transcriber='custom.pt'), dict(language='xx'),
                         dict(translation='unknown'), dict(transcriber='whisper_base')]:
             with self.subTest(options=options), self.assertRaises(ValueError):

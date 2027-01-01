@@ -119,7 +119,7 @@ class Workspace:
         with self.lock:
             if action == 'profiles':
                 kind = p.get('kind')
-                if kind not in ('voice','character'):
+                if kind not in ('voice','character','brand'):
                     raise ValueError('Unknown profile type.')
                 file = self.base / (kind+'.json')
                 if 'items' in p:
@@ -136,6 +136,8 @@ class Workspace:
             key = p.get('id')
             if action=='create':
                 key = secrets.token_hex(12)
+                if os.path.lexists(self.base / (key+'.json')) or any(row['id']==key for row in index):
+                    raise ValueError('Cannot allocate project ID. Please try again.')
                 index.insert(0,dict(id=key,name='',updated=0,versions=[]))
             record = next((x for x in index if x['id']==key),None)
             if not record or not re.fullmatch('[a-f0-9]{24}',key):
@@ -162,7 +164,12 @@ class Workspace:
                 record['versions'].insert(0,now)
             record.update(name=name,updated=now)
             index.remove(record)
-            self._write(index_path,[record,*index])
+            try:
+                self._write(index_path,[record,*index])
+            except Exception:
+                if action=='create':
+                    file.unlink(missing_ok=True)
+                raise
             return dict(project=record)
 
     def plan(self, app, p):

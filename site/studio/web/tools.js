@@ -123,13 +123,9 @@ function buildPanel(k){
   panel.append(select('fit','Frame edges','fit',{fit:'Fit · Preserve full image',fill:'Fill · Crop to frame'}));
   info('Both methods keep the soundtrack. For tall footage, 4K exports at 2160 × 3840.')
  }else if(k==='music'){
-  panel.append(field('prompt','Describe the sound','text','','Genre, mood, instruments, tempo and singing style…'));
-  panel.append(field('lyrics','Lyrics · Optional','text','','[Verse] and [Chorus] are supported. Leave blank for an instrumental.'));
-  row(number('duration','Seconds',30,10,300),number('bpm','Tempo · BPM',120,30,240));
-  attach('source','Guide recording','audio',1,false);
-  const keys={};for(let n of ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'])for(let mode of ['major','minor'])keys[n+' '+mode]=n+' '+mode;
-  optional('Key, language and seed',select('keyscale','Key','C major',keys),select('language','Lyrics language','en',{en:'English',es:'Spanish',de:'German',fr:'French',it:'Italian',ja:'Japanese',ko:'Korean',zh:'Chinese',pt:'Portuguese',ru:'Russian',unknown:'Other'}),select('timesignature','Beats per bar','4',{2:2,3:3,4:4,6:6}),seed());
-  info('ACE-Step 1.5 Turbo · 10 seconds to 5 minutes. A guide can influence tone and arrangement. Use original or authorized audio.')
+  StudioMusic.mount({panel,field,row,select,number,optional,seed,attach});
+  const compare=button('Compare takes',compareTakes,'small compareTakes');compare.id='compareTakes';
+  panel.append(compare);
  }else if(k==='montage'){
   attach('soundtrack','Song','audio');attach('visuals','Photos & clips in play order','visual',32);
   row(select('beats','Cut every','4',{1:'1 beat',2:'2 beats',4:'4 beats',8:'8 beats',16:'16 beats'}),number('bpm','BPM · 0 for auto',0,0,240));
@@ -183,6 +179,12 @@ function buildPanel(k){
     'AI exports an untextured GLB. Higher detail needs more memory.')
   }
  }
+ if(k==='music'||k==='montage'){
+  const open=button('Music video director',()=>window.StudioDirector.open(),'small directorEntry');
+  open.prepend(glyph('montage'));open.setAttribute('aria-haspopup','dialog');
+  if(k==='montage')panel.prepend(open);else panel.append(open)
+ }
+ window.StudioKit?.attach(k,panel)
 }
 
 
@@ -203,7 +205,7 @@ function redrawFiles(spec){
   action('x','Remove '+a.name,()=>{if(a.file)URL.revokeObjectURL(a.url);items.splice(n,1);redrawFiles(spec);if(!active){prev='';stage(null)}});
   spec.list.append(line)
  });
- controls();window.draftChanged?.()
+ window.StudioKit?.changed(spec);controls();window.draftChanged?.()
 }
 function previewAsset(a){
  if(!a.url)return notice('The original import is saved for reuse. Select a new file to change it.');
@@ -237,6 +239,7 @@ function pickFromLibrary(spec){
 let customReady=true;
 function toolControls(){
  customReady=true;
+ if(tool==='music')return StudioMusic.controls();
  if(tool==='editor'){customReady=StudioEditor.controls()!==false;return tool}
  if(tool==='image'||tool==='narrate'){customReady=StudioCreative.controls(tool)!==false;return tool}
  const c=drafts[tool],isMesh=tool==='mesh',withAI=isMesh&&c.method.value!=='silhouette';
@@ -251,7 +254,7 @@ function toolControls(){
  withAI?'Tencent’s license excludes the EU, UK and South Korea, including use of outputs. Built-in mode works without Hunyuan3D.':
  isMesh?'Built-in uses the visible outline and projected colors. You can import this GLB into Godot or Blender.':'';
  $('warning').hidden=!hint;$('warning').textContent=hint;
- $('info').textContent=({music:'MP3 · 320 kbps · Music folder',voice:'MP3 · 320 kbps · Music folder',mesh:'GLB · Meshes folder',montage:'MP4 · Song length · Videos folder',edit:'MP4 · Original audio · Videos folder'})[tool]||'Photo → PNG   ·   Video → MP4';
+ $('info').textContent=({music:'MP3 · 320 kbps · Music folder',voice:({flac:'FLAC · Lossless',wav:'WAV · 16 bit'}[c.format?.value]||'MP3 · 320 kbps')+' · Music folder',mesh:'GLB · Meshes folder',montage:'MP4 · Song length · Videos folder',edit:'MP4 · Original audio · Videos folder'})[tool]||'Photo → PNG   ·   Video → MP4';
  return key
 }
 async function toolPayload(k){
@@ -266,6 +269,7 @@ async function toolPayload(k){
   }
   s[name]=c.type==='number'||['beats','strength'].includes(name)?c.value===''?(name==='bpm'?0:null):+c.value:c.value
  }
+ window.StudioKit?.validate(k,s);
  let count=0;
  for(const spec of Object.values(attachments[k])){
   if(spec.required&&!spec.items.length)throw Error('Add a file for '+spec.title.toLowerCase()+'.');
@@ -284,7 +288,7 @@ async function toolPayload(k){
    group.push({id:a.id,name:a.name})
   }
  }
- return s
+ return k==='music'?StudioMusic.payload(s):s
 }
 function resetPanel(k){
  if(k==='editor'){StudioEditor.reset();return switchTool(k)}
@@ -301,8 +305,9 @@ function loadPanel(s){
  resetPanel(s.model);
  for(const [name,field] of Object.entries(drafts[tool]))if(s[name]!=null)field.value=s[name];
  for(const [role,a] of Object.entries(s.assets)){
-  const spec=attachments[tool][role];spec.items=a.map(x=>({...x,url:x.id.startsWith('job.')?'/media/'+x.id.slice(4):null}));redrawFiles(spec)
+  const spec=attachments[tool][role];if(!spec)continue;spec.items=a.map(x=>({...x,url:x.id.startsWith('job.')?'/media/'+x.id.slice(4):null}));redrawFiles(spec)
  }
+ if(s.model==='music')window.StudioMusic?.restore?.(s);
  controls();notice('Loaded your settings and original files.')
 }
 function sendAsset(j,key,role){
@@ -319,15 +324,20 @@ function sendAsset(j,key,role){
 function outputActions(j){
  const ext=fileExt(j);
  const add=(symbol,title,fn)=>{const b=button(title,fn,'small');b.prepend(glyph(symbol));$('nextSteps').append(b)};
- if(['mp3','png','mp4'].includes(ext))add('timeline','Add to timeline',()=>{switchTool('editor');StudioEditor.addJob(j)});
- if(['mp3','mp4'].includes(ext))add('audio','Audio & captions',()=>{switchTool('narrate');StudioCreative.addJob(j,'narrate')});
+ if(['mp3','wav','flac','png','mp4'].includes(ext))add('timeline','Add to timeline',()=>{switchTool('editor');StudioEditor.addJob(j)});
+ if(['mp3','wav','flac','mp4'].includes(ext))add('audio','Audio & captions',()=>{switchTool('narrate');StudioCreative.addJob(j,'narrate')});
  if(ext==='png')add('image','Edit picture',()=>{switchTool('image');StudioCreative.addJob(j,'image')});
  if(ext==='mp4')add('edit','Resize to 1080p or 4K',()=>sendAsset(j,'edit','source'));
  if(ext==='mp4'||ext==='png'){
   add('montage','Add to music video',()=>sendAsset(j,'montage','visuals'));add('faces','Swap face',()=>sendAsset(j,'faces','source'));add('reference','Recast',()=>sendAsset(j,'reference','source'))
  }
- if(ext==='mp3')add('montage','Make music video',()=>sendAsset(j,'montage','soundtrack'));
+ if(['mp3','wav','flac'].includes(ext)){
+  if(j.settings.model==='music')add('music','Compare takes',()=>compareTakes(j));
+  add('montage','Music video director',()=>window.StudioDirector.open(j));
+  add('montage','Make music video',()=>sendAsset(j,'montage','soundtrack'));
+ }
  if(ext==='png')add('mesh','Make 3D model',()=>sendAsset(j,'mesh','source'));
+ window.StudioKit?.output(j,add);
  add('folder','Open folder',()=>api('folder',{id:j.id}).catch(e=>notice(e.message)))
 }
 function mediaStage(j){
@@ -336,8 +346,8 @@ function mediaStage(j){
  if(ext==='srt')StudioCreative.captions(j);
  else if(ext==='glb')disposeMesh=window.videoGenMesh(screen,url);
  else{
-  const p=el(ext==='mp3'?'audio':ext==='png'?'img':'video');
-  if(ext==='mp3')soundArt(screen,j.settings.seed||0);
+  const p=el(['mp3','wav','flac'].includes(ext)?'audio':ext==='png'?'img':'video');
+  if(['mp3','wav','flac'].includes(ext))soundArt(screen,j.settings.seed||0);
   p.controls=true;p.playsInline=true;p.preload='metadata';p.alt=j.settings.prompt;p.loop=ext==='mp4';
   if(ext==='mp4'&&j.thumb)p.poster='/poster/'+j.id;
   p.onerror=()=>notice('Open the output folder to view the original file.');
@@ -395,4 +405,49 @@ function toolShelf(){
  else $('strip').replaceChildren(...({edit:['video','montage','faces','reference'],montage:['music','video','voice','edit'],voice:['music','montage','video','edit'],faces:['reference','edit','montage','mesh'],reference:['faces','video','edit','mesh'],mesh:['video','reference','edit','faces'],music:['montage','voice','video','edit']})[tool].map(k=>{
   const b=button(notes[k][0],()=>switchTool(k),'related');b.prepend(glyph(notes[k][2]));return b
  }))
+}
+
+// A single player holds the playhead while switching between two Library takes.
+function compareTakes(initial){
+ const jobs=state.jobs.filter(j=>j.status==='done'&&!j.hiddenLibrary&&j.settings.model==='music'&&['mp3','wav','flac'].includes(fileExt(j)));
+ if(jobs.length<2)return notice('Finish two songs or mixes in Music to compare them here.');
+ const dialog=el('dialog','takeDialog'),title=el('h2','','Compare takes'),player=el('audio');
+ title.id='takeTitle';dialog.setAttribute('aria-labelledby',title.id);
+ const close=button('Close',()=>dialog.close(),'small'),rows=[],detail=el('p','tip');
+ player.controls=true;player.preload='metadata';
+ dialog.append(line(title,close),el('p','tip','Switch between two renders at the same point in the song.'));
+ let current=0,position=0,playing=false,sequence=0;
+ function choose(which){
+  const seq=++sequence;
+  if(player.readyState>=1){position=player.currentTime;playing=!player.paused}
+  current=which;
+  const job=selected();
+  rows.forEach(({toggle},i)=>toggle.setAttribute('aria-pressed',String(i===current)));
+  player.onloadedmetadata=()=>{
+   if(sequence!==seq)return;
+   player.currentTime=position<player.duration?position:0;
+   if(playing)player.play().catch(()=>{})
+  };
+  player.src='/media/'+job.id;
+  detail.textContent=job.file+' · '+(job.settings.prompt||'Instrumental')
+ }
+ function selected(){return jobs.find(j=>j.id===rows[current].select.value)}
+ const a=jobs.includes(initial)?initial:jobs[0];
+ const b=jobs.find(j=>j!==a&&j.settings.prompt===a.settings.prompt)||jobs.find(j=>j!==a);
+ for(const [i,job] of [a,b].entries()){
+  const letter=i?'B':'A',select=el('select');
+  select.setAttribute('aria-label','Take '+letter);
+  for(const j of jobs)select.add(new Option((j.settings.take?'Take '+j.settings.take+' · ':'')+j.file,j.id));
+  select.value=job.id;select.onchange=()=>choose(i);
+  const toggle=button(letter,()=>choose(i),'small');
+  rows.push({toggle,select});dialog.append(line(toggle,select))
+ }
+ dialog.append(player,detail,line(button('Use in mixer',()=>{
+  const job=selected();dialog.close();sendAsset(job,'music','source');
+  const op=drafts.music.musicOperation;op.value='remix';op.dispatchEvent(new Event('change',{bubbles:true}));
+  controls();draftChanged()
+ },'small'),button('Make music video',()=>{const j=selected();dialog.close();window.StudioDirector.open(j)},'primary')));
+ document.querySelectorAll('audio,video').forEach(n=>n.pause());
+ dialog.onclose=()=>{sequence++;player.pause();player.removeAttribute('src');player.load();dialog.remove()};
+ document.body.append(dialog);choose(0);dialog.showModal()
 }

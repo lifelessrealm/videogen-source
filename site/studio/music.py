@@ -1,4 +1,4 @@
-"""ACE-Step 1.5 Turbo MP3 workflows on the studio's local ComfyUI instance.
+"""ACE-Step 1.5 MP3 and lossless workflows on the studio's local ComfyUI instance.
 
 Reference audio invokes the native cover conditioning node. It supplies an
 arrangement and timbre hint, not a persistent trained model or speaker clone.
@@ -62,19 +62,21 @@ def settings(payload: dict) -> dict:
                 duration=integer("duration", 30, 10, 300), keyscale=key, timesignature=signature, language=lang)
 
 
-def build_graph(data: dict, reference_name: str | None = None) -> dict:
-    """Use the portable build's audio_ace_step_1_5_checkpoint template."""
+def build_graph(data: dict, reference_name: str | None = None, codec="mp3") -> dict:
+    """Keep the AIO encoders and VAE, substituting only a catalogued diffusion model."""
     s = settings(data)
+    if codec not in ('mp3', 'flac'):
+        raise ValueError("Choose an MP3 or FLAC render.")
     n = engine._node
     duration = s["duration"]
-    instrumental = not s["lyrics"] or s["lyrics"].lower() == "[instrumental]"
+    instrumental = not s["lyrics"] or s["lyrics"].lower() == "[instrumental]" or data.get("noVocals") is True
     positive = ["30", 0] if reference_name else ["6", 0]
     graph = {
         "1": n("CheckpointLoaderSimple", ckpt_name=_CHECKPOINT),
         "2": n("ModelSamplingAuraFlow", model=["1", 0], shift=3.0, sampling="flow"),
         "6": n("TextEncodeAceStepAudio1.5", clip=["1", 1],
                tags=s["prompt"] + (", instrumental, no vocals" if instrumental else ""),
-               lyrics="[Instrumental]" if instrumental else s["lyrics"],
+               lyrics=s["lyrics"] or "[Instrumental]",
                language="unknown" if instrumental else s["language"],
                duration=duration, bpm=s["bpm"], timesignature=s["timesignature"],
                keyscale=s["keyscale"], seed=s["seed"], generate_audio_codes=not reference_name,
@@ -86,8 +88,18 @@ def build_graph(data: dict, reference_name: str | None = None) -> dict:
                scheduler="simple", denoise=1.0),
         "8": n("VAEDecodeAudio", samples=["3", 0], vae=["1", 2]),
         "58": n("SaveAudioAdvanced", audio=["8", 0], filename_prefix="VideoGen/" + uuid.uuid4().hex,
-                format="mp3", **{"format.quality": "320k"}),
+                format=codec, **({"format.quality": "320k"} if codec == "mp3" else {})),
     }
+    model = data.get("musicModel", "music")
+    if model != "music":
+        from model_manager import MUSIC_MODELS
+        if model not in MUSIC_MODELS:
+            raise ValueError("Choose an installed music model.")
+        graph["4"] = n("UNETLoader", unet_name=Path(MUSIC_MODELS[model].files[0].path).name,
+                       weight_dtype="default")
+        graph["2"]["inputs"]["model"] = ["4", 0]
+        if model != "music_xl":
+            graph["3"]["inputs"].update(steps=50, cfg=7.0)
     if duration > 45:
         graph["8"] = n("VAEDecodeAudioTiled", samples=["3", 0], vae=["1", 2],
                        tile_size=512, overlap=64)
@@ -148,7 +160,7 @@ def _upload(client, audio: bytes) -> str:
     return name
 
 
-def _output(record: dict, prefix: str) -> str:
+def _output(record: dict, prefix: str, codec="mp3") -> str:
     status = record.get("status", {})
     if status.get("status_str") == "error" or any(
         m[0] in ("execution_error", "execution_interrupted") for m in status.get("messages", [])
@@ -164,12 +176,12 @@ def _output(record: dict, prefix: str) -> str:
     entries = record.get("outputs", {}).get("58", {}).get("audio", [])
     for item in entries:
         if (item.get("type") == "output" and item.get("subfolder") == "VideoGen"
-                and re.fullmatch(re.escape(Path(prefix).name) + r"_\d+\.mp3", item.get("filename", ""))):
+                and re.fullmatch(re.escape(Path(prefix).name) + r"_\d+\." + re.escape(codec), item.get("filename", ""))):
             return "/api/view?" + urlencode(dict(filename=item["filename"], subfolder="VideoGen", type="output"))
-    raise RuntimeError("ComfyUI did not return the expected MP3 file.")
+    raise RuntimeError(f"ComfyUI did not return the expected {codec.upper()} file.")
 
 
-def _wait(client, job, prefix, sock, update, cancelled):
+def _wait(client, job, prefix, sock, update, cancelled, codec="mp3"):
     next_poll, previous, failures = 0.0, 5, 0
     deadline = time.monotonic() + 3600
     while True:
@@ -184,7 +196,7 @@ def _wait(client, job, prefix, sock, update, cancelled):
                 result = client.request("/api/history/" + job, timeout=10).get(job)
                 failures = 0
                 if result:
-                    return _output(result, prefix)
+                    return _output(result, prefix, codec)
             except (OSError, http.client.HTTPException) as exc:
                 failures += 1
                 if failures >= 4:
@@ -205,7 +217,7 @@ def _wait(client, job, prefix, sock, update, cancelled):
         if kind == "executing":
             pct, label = {"1": (7, "Loading ACE-Step"), "29": (10, "Analyzing guide audio"),
                           "6": (12, "Planning the arrangement"), "3": (44, "Generating music"),
-                          "8": (90, "Decoding stereo audio"), "58": (96, "Encoding MP3")}.get(node, (0, ""))
+                          "8": (90, "Decoding stereo audio"), "58": (96, "Encoding " + codec.upper())}.get(node, (0, ""))
         elif kind == "progress" and node in ("3", "6") and info.get("max"):
             value, total = info["value"], info["max"]
             pct = (44 + 45 * value / total) if node == "3" else (12 + 31 * value / total)
@@ -217,22 +229,23 @@ def _wait(client, job, prefix, sock, update, cancelled):
             previous = pct
 
 
-def _validate(data: bytes, seconds: int):
+def _validate(data: bytes, seconds: int, codec="mp3"):
     import av
     try:
-        with av.open(io.BytesIO(data), format="mp3", mode="r") as src:
+        with av.open(io.BytesIO(data), format=codec, mode="r") as src:
             track = src.streams.audio[0]
-            if track.codec_context.name not in ("mp3", "mp3float") or track.channels != 2:
+            allowed = ("flac",) if codec == "flac" else ("mp3", "mp3float")
+            if track.codec_context.name not in allowed or track.channels != 2:
                 raise ValueError("The local encoder returned an unexpected audio format.")
             samples = sum(frame.samples for frame in src.decode(audio=0))
             if abs(samples / track.rate - seconds) > 1.0 or samples == 0:
-                raise ValueError("The MP3 length did not match the requested song.")
+                raise ValueError("The audio length did not match the requested song.")
     except (IndexError, OSError, av.error.FFmpegError) as exc:
-        raise RuntimeError("ComfyUI returned an incomplete MP3.") from exc
+        raise RuntimeError(f"ComfyUI returned an incomplete {codec.upper()}.") from exc
 
 
 def generate(base_url, settings, image_path_or_None, target, update, cancelled):
-    """Create a stereo MP3. The optional path is an authorized guide recording."""
+    """Create stereo audio. The optional path is an authorized guide recording."""
     if cancelled():
         raise engine.Cancelled("Music generation stopped.")
     client = engine._Client(base_url)
@@ -240,13 +253,15 @@ def generate(base_url, settings, image_path_or_None, target, update, cancelled):
     if target.exists():
         raise FileExistsError(f"An output named {target.name} already exists.")
     s = normalize(settings)
+    codec = target.suffix.lower().lstrip('.')
+    s.update(musicModel=settings.get('musicModel', 'music'), noVocals=settings.get('noVocals', False))
     reference = None
     if image_path_or_None is not None:
         update(2, "Preparing guide audio")
         audio = _reference_wav(Path(image_path_or_None), s["duration"], cancelled)
         reference = _upload(client, audio)
         del audio
-    graph = build_graph(s, reference)
+    graph = build_graph(s, reference, codec)
     prefix = graph["58"]["inputs"]["filename_prefix"]
     token = uuid.uuid4().hex
     sock = engine._open_progress(client, token)
@@ -258,20 +273,20 @@ def generate(base_url, settings, image_path_or_None, target, update, cancelled):
         job = queued.get("prompt_id")
         if not job or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", job):
             raise RuntimeError("ComfyUI did not accept the song.")
-        url = _wait(client, job, prefix, sock, update, cancelled)
+        url = _wait(client, job, prefix, sock, update, cancelled, codec)
     finally:
         if sock:
             with suppress(Exception):
                 sock.close()
-    update(98, "Saving MP3")
+    update(98, "Saving " + codec.upper())
     data = client.request(url, raw=True, timeout=120)
-    _validate(data, s["duration"])
+    _validate(data, s["duration"], codec)
     if cancelled():
         raise engine.Cancelled("Music generation stopped.")
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("xb") as output:
         output.write(data)
-    update(100, "MP3 saved")
+    update(100, codec.upper() + " saved")
 
 
 normalize = settings

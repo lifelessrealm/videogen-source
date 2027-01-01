@@ -1,0 +1,55 @@
+/* Studio kit uses the workspace's system theme and desktop scale. */
+#workDialog:has(.kitNav){width:min(755px,96%)}
+.kitNav,.kitLine,.kitSingers{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.kitNav{padding:5px;background:var(--well);border-radius:15px;gap:4px}
+.kitTab{flex:1 1 auto;font-weight:600;color:var(--muted);padding:9px 10px;font-size:13px;border-radius:11px;white-space:nowrap}
+.kitTab:hover,.kitSingers .small:hover{background:var(--raised);color:var(--fg)}
+.kitTab[aria-pressed=true],.kitLine button[aria-pressed=true]{color:var(--accent);background:var(--tint);box-shadow:inset 0 0 0 1px var(--outline)}
+.kitSection,.kitList,.kitCard,.kitField{display:flex;flex-direction:column;gap:12px;min-width:0}
+.kitSection,.kitList{gap:15px}
+.kitGrid,.kitPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.kitLine>.kitField{flex:1;min-width:100px}
+#workBody .kitSection .stack{gap:6px}
+#workBody .kitSection>.stack strong{font-size:19px;letter-spacing:-.02em}
+#workBody .kitSection .stack small,.kitSection .tip{line-height:1.5;margin:0}
+.kitCard{padding:15px;background:var(--surface);border:1px solid var(--line);border-radius:17px}
+.kitGrid .kitCard{padding:10px 10px 14px}
+#workBody .kitGrid .kitCard>.stack{flex:0 0 auto}
+.kitGrid .kitCard>.tip{flex:1}
+.kitGrid .kitCard>:not(img){margin-inline:4px}
+#workBody .kitGrid .kitCard>img{width:100%;height:auto;aspect-ratio:2.8;object-fit:cover;border-radius:10px}
+#workBody .kitCard audio{width:100%;max-width:100%;height:36px}
+.kitSection .small,.kitSingers .small{min-height:36px;border:1px solid var(--outline);padding:8px 13px;font-size:13px;flex-shrink:1;white-space:normal}
+.kitSingers .small{flex:1}
+.kitSection .small[data-confirm]{color:var(--danger)}
+.kitField{display:flex;gap:7px;font-size:13px;line-height:1.4;font-weight:600;letter-spacing:normal;color:var(--text)}
+.kitField>span{display:block}
+#workBody .kitSection :is(select,input,textarea),.kitField select{font-size:14px;min-width:0;width:100%;max-width:100%;height:auto;min-height:40px;letter-spacing:normal;line-height:1.45;font-weight:400;padding:9px 12px}
+.kitField select{appearance:auto}
+#workBody .kitSection textarea{height:85px;min-height:64px;resize:vertical}
+#workBody #kit-enhance textarea[aria-label="Review prompt"]{height:116px}
+#workBody .kitSection input[type=color]{padding:3px;cursor:pointer}
+#workBody .kitSection input[type=file]{padding:7px}
+.kitCheck{display:flex;align-items:center;justify-content:flex-start;gap:10px;font-size:13px;line-height:1.4;color:var(--text);font-weight:500}
+#workBody .kitSection .kitCheck input[type=checkbox],.kitCheck input[type=checkbox]{appearance:auto;flex:0 0 17px;height:17px;min-height:17px;width:17px;padding:0;margin:0;accent-color:var(--accent)}
+.kitPreview{display:grid;place-items:center;position:relative;min-height:135px;padding:22px 10%;text-align:center;background:linear-gradient(125deg,#18111b80,#001426ad),url('/abyss.jpg') 50% 55% / cover;border-radius:12px;overflow:hidden}
+.kitPreview strong{font-size:clamp(21px,3.2vw,34px);overflow-wrap:anywhere;max-width:100%;line-height:1.14;text-shadow:0 2px 4px #0009;paint-order:stroke fill}
+#workBody .kitPreview img{position:absolute;max-height:22%;border-radius:0;object-fit:contain;height:auto}
+.kitPreview img[data-corner^=t]{top:3.5%}
+.kitPreview img[data-corner^=b]{bottom:3.5%}
+.kitPreview img[data-corner$=r]{right:3.5%}
+.kitPreview img[data-corner$=l]{left:3.5%}
+#timeline-brand-mark{position:absolute;pointer-events:none;z-index:45}
+.kitTimings{overflow:auto;max-height:190px;display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid var(--line);background:var(--well);border-radius:14px}
+.kitTime{display:flex;gap:16px;line-height:1.5;font-size:14px;overflow-wrap:anywhere}
+.kitTime time{font-variant-numeric:tabular-nums;flex:none;width:74px;color:var(--muted)}
+.kitTime span span:hover{color:var(--accent)}
+#workBody #kit-lyrics textarea{height:145px}
+#kit-lyrics .kitLine:empty{display:none}
+@media(max-width:600px){
+ .kitGrid,.kitPair{grid-template-columns:100%}
+ .kitNav{gap:3px}
+ .kitTab{font-size:12px;padding-inline:6px}
+ .kitCard{padding:11px}
+ .kitSection .small{font-size:12px;padding-inline:10px}
+}

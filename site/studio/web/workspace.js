@@ -14,6 +14,8 @@ const workspaceIcons={
 };
 function initWorkspace(){
  document.body.dataset.tool='video';
+ $('kitLaunch').onclick=()=>window.StudioKit.open();
+ $('enhanceKit').onclick=()=>window.StudioKit.open('enhance');
  $('projects').onclick=()=>safeWork(projectsView);
  $('queue').onclick=()=>queueView();
  $('board').onclick=()=>storyboard();
@@ -211,7 +213,7 @@ async function snapshot(){
    for(const a of spec.items)s.assets[role].push(await saveImport(a))
   }
  }
- return {version:1,tool,video,panels,board:boardData,editor:StudioEditor.save(),image:StudioCreative.save('image'),narrate:StudioCreative.save('narrate')}
+ return {version:1,tool,video,panels,board:boardData,director:window.StudioDirector?.save(),editor:StudioEditor.save(),image:StudioCreative.save('image'),narrate:StudioCreative.save('narrate')}
 }
 let deletingProject='',projectsBusy=false;
 function saveProject(action='save',name=currentProject?.name){
@@ -269,9 +271,11 @@ async function restoreProject(id,version){
    buildPanel(k);
    for(const [key,c] of Object.entries(drafts[k]))if(s[key]!=null)c.value=s[key];
    for(const [key,assets] of Object.entries(s.assets)){
-    const spec=attachments[k][key];spec.items=assets.map(a=>({...a,url:assetURL(a.id)}));redrawFiles(spec)
+    const spec=attachments[k][key];if(!spec)continue;spec.items=assets.map(a=>({...a,url:assetURL(a.id)}));redrawFiles(spec)
    }
   }
+  if(draft.panels.music)window.StudioMusic?.restore?.(draft.panels.music);
+  window.StudioDirector?.load(draft.director);
   StudioEditor.load(draft.editor);
   for(const k of ['image','narrate'])if(draft[k])await StudioCreative.load(draft[k]);
   switchTool(draft.tool||'video');
@@ -356,6 +360,7 @@ async function projectsView(records,typed=''){
    await saveProject('snapshot');if(name.isConnected)await projectsView()
   }))));
  }
+ window.StudioSystem?.projectTools(body);
  const rows=records??(await api('projects',{action:'list'})).projects;
  if(workMode!=='projects'||!name.isConnected)return;
  const trash=actionBtn('Trash',()=>{if(!projectsBusy)window.openTrash()});
@@ -383,6 +388,7 @@ async function projectsView(records,typed=''){
    row.insertBefore(list,open)
   }
   card.append(row);
+  window.StudioSystem?.exportButton(row,rec);
   const jobs=state.jobs.filter(j=>j.project===rec.id);
   if(jobs.length){
    const items=el('div','projectMedia');

@@ -4,7 +4,7 @@
  const providers={local:'Local',...StudioCloud.names};
  const cloudModels=StudioCloud.catalog;
  const nav={models:'Models',keys:'Cloud API keys',projects:'Projects',library:'Library',queue:'Render queue',
-  storyboard:'Storyboard',characters:'Characters',status:'Studio status',connectors:'Connectors'};
+  storyboard:'Storyboard',characters:'Characters',status:'Studio status',connectors:'Connectors',director:'Music Video Director'};
  const tools=['video','image','editor','edit','music','montage','narrate','voice','faces','reference','mesh'];
  const label=k=>nav[k]||notes[k]?.[0]||k;
  const one=(...values)=>v=>values.includes(v);
@@ -45,6 +45,11 @@
    speed:range(.25,4),seconds:range(.1,1800),trim:range(0,86400),transition:v=>v==='inherit'||transition(v),
    overlap:range(.1,2),role:one('music','dialogue','effects'),clean:bool,fadeIn:range(0,15),fadeOut:range(0,15)},
   render:{target:one('video','image','editor','music','narrate','mesh')},
+  scene:{index,prompt:str(1200),section:str(45),cue:str(500)},
+  director:{source:one('new','current'),concept:str(900),scenes:index,model:one('wan','h3'),
+   preset:one('story','concert','travel','visualizer'),
+   style:one('cinema','performance','narrative','dream','animation','abstract'),
+   ratio:ratioOK,quality:one('draft','standard','high'),export:one('720','hd','uhd')},
   sequence:{source:one('new','last')}
  };
  const clone=x=>JSON.parse(JSON.stringify(x));
@@ -67,6 +72,13 @@
    if(a.type==='trim_silence')verify(a.index&&a.track);
   }
   for(const type of ['open','project','render'])verify(actions.filter(a=>a.type===type).length<2,'Ask for one '+type+' action at a time.');
+  if(actions.some(a=>['director','scene'].includes(a.type))){
+   const end=actions.at(-1),isNew=end.source==='new';
+   verify(end.type==='director'&&end.source&&end.concept&&end.scenes);
+   if(isNew)verify(actions[0].type==='music'&&actions[0].prompt);
+   const steps=actions.slice(isNew?1:0,-1);
+   verify(steps.every(a=>a.type==='scene'&&a.index&&a.index<=end.scenes&&a.prompt)&&new Set(steps.map(a=>a.index)).size===steps.length)
+  }
   if(actions.some(a=>a.type==='sequence')){
    const end=actions.at(-1),videos=actions.filter(a=>a.type==='video');
    verify(end.type==='sequence'&&actions.slice(0,-1).every(a=>['video','timeline','clip','caption','motion'].includes(a.type)));
@@ -84,15 +96,18 @@
  const voices=()=>Array.from($('creative-speaker')?.options||[],o=>o.value).slice(0,129);
  function capture(){
   return {project:window.projectId,video:videoDraft(),image:StudioCreative.save('image'),editor:StudioEditor.save(),
-   narrate:StudioCreative.save('narrate'),music:panelValues('music'),mesh:panelValues('mesh'),
+   narrate:StudioCreative.save('narrate'),music:panelValues('music'),mesh:panelValues('mesh'),director:window.StudioDirector?.save(),
    guide:attachments.music?.source.items[0],picture:attachments.mesh?.source.items[0],
+   singer:attachments.music?.reference?.items[0],backing:attachments.music?.backing?.items[0],
+   singerApproved:!!$('music-authorized')?.checked,
    theme:document.documentElement.dataset.theme,frame,reuse}
  }
  function unchanged(before){
   const after=capture();
   return before.frame===after.frame&&before.reuse===after.reuse&&before.project===after.project&&before.theme===after.theme&&
    before.guide===after.guide&&before.picture===after.picture&&
-   ['video','image','editor','music','narrate','mesh'].every(k=>JSON.stringify(before[k])===JSON.stringify(after[k]));
+   before.singer===after.singer&&before.backing===after.backing&&before.singerApproved===after.singerApproved&&
+   ['video','image','editor','music','narrate','mesh','director'].every(k=>JSON.stringify(before[k])===JSON.stringify(after[k]));
  }
  let families=[];
  const refreshFonts=async()=>{
@@ -104,7 +119,8 @@
   return {tool:view==='library'?'library':tool,prompt:view==='library'?'':tool==='image'?s.image.prompt:tool==='video'?v.prompt:tool==='music'?s.music.prompt||'':'',
    available:Object.keys(state.available).filter(k=>state.available[k]),project:!!s.project,
    lastVideo:!!previousSource(s),
-   music:{duration:+s.music.duration||30,bpm:+s.music.bpm||120,hasLyrics:!!s.music.lyrics,guide:!!s.guide},
+   music:{duration:+s.music.duration||30,bpm:+s.music.bpm||120,
+    hasLyrics:s.music.musicMode==='advanced'?!!s.music.sections?.some(row=>row.lyrics?.trim()):!!s.music.lyrics,guide:!!s.guide},
    mesh:{method:s.mesh.method||'silhouette',detail:s.mesh.detail||'standard',picture:!!s.picture},
    narrate:{speed:s.narrate.speed,systemSpeech:systemSpeech(s.narrate),voices:Math.max(0,voices().length-1)},
    video:{model:v.model,ratio:v.ratio,duration:+v.duration,quality:v.quality},
@@ -141,6 +157,13 @@
  }
  async function build(actions,before,job){
   validate(actions);
+  if(actions.at(-1)?.type==='director'){
+   verify(window.StudioDirector,'Director is unavailable.');
+   verify(actions.at(-1).source==='new'||before.director?.song,'Choose an existing track in Music Video Director first, then request this plan again.');
+   return {director:actions,edits:{},rows:actions.map(({type,...fields})=>({
+    name:type==='music'?'Original soundtrack':type==='director'?'Music Video Director':'Scene '+fields.index,fields
+   }))}
+  }
   if(actions.at(-1)?.type==='sequence')return planSequence(actions,before);
   const edits={},rows=[];
   let open,render,project,last,grid,globalTransition;
@@ -242,6 +265,10 @@
    verify(!(m.finish||m.rig||m.motion)||built||method.startsWith('tripo'),'Use built-in or Tripo for surface finishes, rigs and animation.');
    verify(m.seed===undefined||(!built&&method!=='triposr'),'This method has no seed setting.');
   }
+  if(edits.music){
+   verify(before.music.musicOperation!=='remix','Switch Music Studio to a generation session before changing song settings.');
+   verify(before.music.musicMode!=='advanced'||edits.music.lyrics===undefined,'Your lyrics are arranged in sections. Switch Music Studio to Simple to change the lyrics with Assistant.');
+  }
   const v=edits.video;
   if(v){
    const h=v.model==='h3',d=+v.duration;
@@ -282,6 +309,7 @@
    case 'projects':return $('projects').click();
    case 'queue':return $('queue').click();
    case 'storyboard':return $('board').click();
+   case 'director':return window.StudioDirector.open();
    case 'characters':return $('cast').click();
    case 'status':return $('system').click();
   }
@@ -359,6 +387,7 @@
     el('p','','Ask for a first draft, a timeline edit or help with a tool. Review every change before it runs.'));
   for(const [symbol,title,text] of [
    ['film','Set up a cinematic shot','Draft a five-second landscape video of a lone sailboat crossing a misty lake at dawn. Use a slow camera push.'],
+   ['music','Direct a music video','Prepare an original 20-second instrumental soundtrack and a four-scene Director plan for a night courier racing the sunrise. Give each scene a different camera move.'],
    ['timeline','Edit to the beat','On my timeline, sync the cuts to the first audio layer every four beats. Lower the music under dialogue, push in on the first shot and add a title with a stamp animation.'],
    ['sliders','Help me choose a model','Which installed models could I use for my next video? Explain the differences.']
   ]){
@@ -658,6 +687,7 @@
   if(plan.project)warnings.push('Saves this workspace under the new name and turns on autosave.');
   if(Object.keys(plan.edits).some(k=>k!=='theme'))warnings.push('Replaces only the listed draft settings.'+(before.project?' Your project autosaves.':''));
   if(plan.render)warnings.push('A second confirmation is required to queue the render.');
+  if(plan.director)warnings.push('Opens an editable storyboard. Review each shot in Director before approving any renders.');
   if(plan.seq)warnings.push('Review the complete sequence before starting. Keep this window open until export finishes.'+(before.project?' Timeline changes autosave.':''));
   if(warnings.length)node.append(el('p','',warnings.join(' ')));
   const apply=action(plan.seq?'Review sequence':'Apply plan',async()=>{
@@ -671,6 +701,11 @@
    let applied=false;
    try{
     if(plan.seq)return await runSequence(plan.seq,plan.rows,before);
+    if(plan.director){
+     const opened=await window.StudioDirector.fromAssistant(plan.director);
+     info(opened?'Storyboard ready in Director. Review it before rendering.':'Kept the previous storyboard.');
+     return
+    }
     if(plan.project){
      // Save the old draft before splitting off a new, autosaved project.
      await saveBeforeClose();verify(unchanged(before),'The workspace changed while saving. Try again.');
@@ -718,15 +753,21 @@
   }
   const s=capture();
   if(target==='mesh')verify(s.picture,'Choose a model sheet or cutout in 3D model before rendering.');
+  const m=s.music,mix=m.musicOperation==='remix',takes=target==='music'&&!mix?(+m.takes||1):1;
+  if(target==='music'&&s.singer)verify(s.singerApproved,'Confirm permission for the selected singer in Music Studio before rendering.');
   const detail=target==='video'?[labels[s.video.model],s.video.prompt,s.frame||s.reuse?'Includes the selected start frame.':'',s.video.shots]:
    target==='image'?[s.image.checkpoint,s.image.prompt]:
-   target==='music'?['ACE-Step · '+s.music.duration+' s · '+s.music.bpm+' BPM',s.music.prompt,s.music.lyrics||'Instrumental',
-    s.guide?'Uses the selected guide recording. Confirm you have permission to use it.':'']:
+   target==='music'?[mix?'Mix a recording':[
+     drafts.music.musicModel?.selectedOptions[0]?.textContent||'ACE-Step',m.musicOperation||'generate',m.duration+' s',m.bpm+' BPM',takes+' take'+(takes===1?'':'s')].join(' · '),
+    m.prompt,mix?'':m.musicMode==='advanced'&&m.sections?.length?JSON.stringify(m.sections,null,2):m.lyrics||'Instrumental',
+    [m.vocalStyle,m.delivery,m.separator,m.stem,m.format].filter(Boolean).join(' · '),
+    s.guide?'Source recording · '+s.guide.name:'',s.backing?'Backing · '+s.backing.name:'',
+    s.singer?'Singer · '+s.singer.name+' · Only proceed with permission to use this voice.':'']:
    target==='mesh'?[drafts.mesh.method.selectedOptions[0].textContent,s.mesh.detail+' detail · Uses the chosen picture.',$('warning').textContent]:
    target==='narrate'?[s.narrate.speaker||'System default voice',s.narrate.speed+'% rate',s.narrate.prompt]:
    [s.editor.prompt,s.editor.assets.visuals.length+' visuals · '+s.editor.assets.sound.length+' audio clips · '+s.editor.captions.length+' captions'];
   verify(['editor','mesh'].includes(target)||s[target].prompt.trim(),'Add a prompt or script before rendering.');
-  if(!await review('Queue '+label(target)+'?', 'This starts a local job using the current settings. It can use significant GPU time and disk space.',
+  if(!await review('Queue '+label(target)+'?', 'This starts '+(takes===1?'a local job':takes+' local jobs')+' using the current settings. Rendering can use significant GPU time and disk space.',
    [$('info').textContent,...detail].filter(Boolean).join('\n\n'),'Queue render'))return info('Render skipped. Your drafts are still here.');
   ready();verify(unchanged(s)&&tool===target&&$('go').dataset.setup!=='true'&&!$('go').disabled,'Settings changed. Review the draft and queue it from the workspace.');
   if(await submit())info('Added to the render queue.');
@@ -755,6 +796,7 @@
   const text=input.value.trim();
   if(!text||busy)return;
   const cloud=provider!=='local',bridge=window.pywebview?.api?.assistant;
+  if(cloud&&window.VGOffline?.())return info('Offline mode is on. Choose a local model or change Studio settings.',true);
   if(cloud&&!bridge)return info('Use the desktop app to send a cloud request.',true);
   if(!cloud&&!available()?.installed)return go('models');
   if(get('share').checked){
@@ -776,6 +818,7 @@
   const job={};setBusy(job,cloud?'Waiting for '+providers[provider]+'…':'Starting local model…');
   input.focus();bottom();
   try{
+   if(cloud&&window.VGOffline?.())throw Error('Offline mode is on. No cloud request was sent.');
    let r=cloud?await bridge(token,payload):await api('assistant',payload);
    while(r?.status==='running'&&!r.error){
     job.id=r.id||job.id;

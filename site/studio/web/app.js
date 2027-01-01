@@ -39,7 +39,7 @@ const starters=[
 ];
 const ideas=starters.map(s=>s[2]).concat(['An empty copper train crosses a snowy mountain bridge at dawn. Wide aerial view, drifting steam and peach clouds, gentle tracking shot.','A miniature glass sailboat crosses a rippling ink-blue sea under a paper moon. Slow tabletop pan, tiny reflections, dreamy stop-motion.','A surfer cuts through a bright turquoise wave. Underwater view moving alongside the board, bubbles streaming past, shafts of sunlight.']);
 const sizes={draft:[[640,352],[352,640],[480,480]],standard:[[864,480],[480,864],[640,640]],high:[[1280,704],[704,1280],[928,928]],h3:[[1344,768],[768,1344],[1024,1024]]};
-const labels={editor:'Timeline editor',image:'Image studio',narrate:'Voice & captions',wan:'Wan 2.2',h3:'MiniMax H3',edit:'Video export',music:'ACE-Step 1.5 Turbo',montage:'Music video',voice:'Seed-VC',faces:'Face swap',reference:'H3 Ref2VA',mesh:'Built-in 3D',triposr:'TripoSR',triposg:'TripoSG',hunyuan:'Hunyuan3D 2 MV',hunyuan2:'Hunyuan3D 2',hunyuan21:'Hunyuan3D 2.1'};
+const labels={editor:'Timeline editor',image:'Image studio',narrate:'Voice & captions',wan:'Wan 2.2',h3:'MiniMax H3',edit:'Video export',music:'ACE-Step 1.5 Turbo',music_base:'ACE-Step 1.5 Base',music_xl:'ACE-Step XL Turbo',music_xl_base:'ACE-Step XL Base',music_xl_sft:'ACE-Step XL SFT',montage:'Music video',voice:'Seed-VC',faces:'Face swap',reference:'H3 Ref2VA',mesh:'Built-in 3D',triposr:'TripoSR',triposg:'TripoSG',hunyuan:'Hunyuan3D 2 MV',hunyuan2:'Hunyuan3D 2',hunyuan21:'Hunyuan3D 2.1'};
 let state={jobs:[],available:{},ready:false},ratio='wide',frame='',reuse=null,active=null,starter=0,showScenes=true,sending=false,online=false,stopped=false,toastTimer,prev='',recent='',db='',view='create';
 const model=()=>$('model').value;
 const getJob=()=>state.jobs.find(j=>j.id===active&&!j.hiddenLibrary);
@@ -162,7 +162,7 @@ async function submit(){
  payload={...VideoTuning.read(),model:model(),export:$('exportSize').value,shots:$('shots').value,extend:linkedVideo(),prompt:$('prompt').value,negative:$('negative').value,duration:+$('duration').value,steps:+$('steps').value,quality:$('quality').value,ratio,seed:$('seed').value===''?null:+$('seed').value,audio:$('audio').checked,image:frame,reuse};
  }
  sending=true;controls();
- try{if(tool!=='video')payload=await toolPayload(tool);payload.project=window.projectId||'';const result=await api('render',payload);active=result.id;showScenes=false;await refresh();$('screen').scrollIntoView({block:'nearest',behavior:'smooth'});return true}catch(err){notice(err.message)}finally{sending=false;importLabel='';controls()}
+ try{if(tool!=='video')payload=await toolPayload(tool);payload.project=window.projectId||'';const result=tool==='music'?await StudioMusic.render(payload):await api('render',payload);active=result.id;showScenes=false;await refresh();$('screen').scrollIntoView({block:'nearest',behavior:'smooth'});return true}catch(err){notice(err.message)}finally{sending=false;importLabel='';controls()}
 }
 
 
@@ -173,7 +173,7 @@ function card(j,index){
  b.classList.toggle('on',selected);b.setAttribute('aria-pressed',selected);
  const box=el('div','frame'),src=scene?'/'+key+'.jpg':j.thumb?'/poster/'+j.id:j.image?'/frame/'+j.id:'';
  if(src){let img=el('img');img.loading='lazy';img.src=src;img.alt='';box.append(img)}
- else if(j.status==='done'&&fileExt(j)==='mp3')soundArt(box,j.settings.seed||0);
+ else if(j.status==='done'&&['mp3','wav','flac'].includes(fileExt(j)))soundArt(box,j.settings.seed||0);
  else box.append(glyph(live(j)?'clock':notes[j.settings.model]?.[2]||'film'));
  if(scene&&selected)box.append(glyph('check'));
  if(j)box.append(el('span','',j.status==='done'?j.media?.duration?j.media.duration.toFixed(1)+'s':j.settings.frames?(j.settings.frames/24).toFixed(1)+'s':fileExt(j).toUpperCase():j.status==='rendering'?j.progress+'%':j.status));
@@ -307,7 +307,7 @@ function reviewLibrary(items,clear=false){
 }
 function filterLibrary(jobs){
  const query=$('search').value.toLowerCase().trim(),f=$('filter').value;
- return jobs.filter(j=>(j.settings.prompt+' '+j.file).toLowerCase().includes(query)&&(f==='all'||(f==='hiddenRecent'&&j.hiddenRecent)||j.status===f||fileExt(j)===f||j.settings.model===f||(f==='live'&&live(j))))
+ return jobs.filter(j=>(j.settings.prompt+' '+j.file).toLowerCase().includes(query)&&(f==='all'||(f==='hiddenRecent'&&j.hiddenRecent)||j.status===f||fileExt(j)===f||(f==='mp3'&&['wav','flac'].includes(fileExt(j)))||j.settings.model===f||(f==='live'&&live(j))))
 }
 function library(){
  const jobs=libraryJobs(),rows=filterLibrary(jobs);
@@ -341,7 +341,7 @@ async function refresh(){
  if(stopped)return;const n=++sequence;
  try{
   const next=await api('state');if(n<last||stopped)return;last=n;
-  state=next;online=true;if(active&&!getJob()){active=null;prev='';recent=''}if(first){first=false;if(!state.available.wan&&state.available.h3){$('model').value='h3';changeModel()}if(!active&&recentJobs().length){const latest=recentJobs().find(live)||recentJobs()[0];active=latest.id;showScenes=false;if(notes[latest.settings.model])switchTool(latest.settings.model,false)}}
+  state=next;online=true;window.StudioSystem?.reflect();if(active&&!getJob()){active=null;prev='';recent=''}if(first){first=false;if(!state.available.wan&&state.available.h3){$('model').value='h3';changeModel()}if(!active&&recentJobs().length){const latest=recentJobs().find(live)||recentJobs()[0];active=latest.id;showScenes=false;if(notes[latest.settings.model])switchTool(latest.settings.model,false)}}
  }catch{if(n<last||stopped)return;online=false}
  paint()
 }
@@ -398,6 +398,7 @@ $('system').onclick=()=>{
  const box=$('about');
  if(!online){box.append(el('p','','Disconnected. Reopen Video Gen to check the local engine.'));return}
  box.append(el('h3','',state.gpu||'Local engine'),el('p','',state.error||state.setup||(state.ready?'Ready to render':'Starting ComfyUI…')));
+ window.StudioSystem?.dashboard(box);
  const engines=el('div','engines');
  for(const [key,name] of Object.entries(labels)){
   const row=el('div','row',name),installed=state.available[key];

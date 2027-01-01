@@ -19,7 +19,7 @@ def settings(app, payload):
         language=choose(options, 'language', 'auto', ('auto', 'en', 'zh', 'de', 'es', 'fr', 'it', 'ja',
                                                     'ko', 'pt', 'ru', 'ar', 'hi', 'nl')),
         translation=choose(options, 'translation', 'original', ('original', 'english')),
-        words=choose(options, 'words', 0, (0, 3, 6, 10)))
+        words=choose(options, 'words', 0, (0, 1, 3, 6, 10)))
     if type(config['words']) is not int:
         raise ValueError('Choose a valid caption length.')
     if not app.available.get(config['transcriber']):

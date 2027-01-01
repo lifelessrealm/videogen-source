@@ -26,7 +26,7 @@ from urllib.parse import urlsplit, parse_qs
 APP = Path(__file__).resolve().parent
 sys.path.insert(0, str(APP))  # The Windows embedded interpreter uses an isolated path.
 import engine
-import assistant, updates, trash
+import assistant, updates, trash, director, studio_system, portable
 import media, pipeline, model_manager, runtimes, workspace, desktop_host
 
 ROOT = APP.parent
@@ -221,6 +221,8 @@ class Studio:
         self.paused = False
         self.projects = workspace.Workspace(self.data)
         self.trash_key = secrets.token_bytes(32)
+        self.network=studio_system.Network(self.data)
+        self.portable_lock=threading.Lock()
         self.runtime = runtimes.Runtime(root)
         self.models = model_manager.Manager(root,on_change=self.models_changed,prepare=self.runtime.prepare,
                                             runtime_ready=self.runtime.ready)
@@ -275,7 +277,7 @@ class Studio:
             if time.monotonic()-self.pack_check>8:self.check_packs()
             public_jobs = [{k:v for k,v in j.items() if k != '_trash'} if '_trash' in j else j for j in self.jobs]
             return json.dumps(dict(ready=self.ready,error=self.error,available=self.available,
-                                   gpu=self.gpu, jobs=public_jobs,version=updates.VERSION,paused=self.paused,installing=self.models.busy,setup=self.setup,
+                                   gpu=self.gpu, offline=self.network.offline, jobs=public_jobs,version=updates.VERSION,paused=self.paused,installing=self.models.busy,setup=self.setup,
                                    free=round(shutil.disk_usage(self.root).free/(1024**3)),
                                    folder=str(self.video)))
 
@@ -292,7 +294,7 @@ class Studio:
             if s['model']=='edit':
                 import video_ai
                 video_ai.configure(self,s,payload)
-        if not self.available[s['model']]:
+        if not self.available.get(s.get('musicModel','music') if s['model']=='music' else s['model']):
             raise ValueError('Files are incomplete. Finish installing the selected pack.')
         if not self.ready:
             raise ValueError(self.error or 'Waiting for ComfyUI to start.')
@@ -502,7 +504,8 @@ class Studio:
                 settings=j['settings']
                 final=self.file(j)
                 if final.exists():raise RuntimeError('A file already uses this output name.')
-                needs_comfy=(settings['model'] in ('wan','h3','music','reference') or
+                needs_comfy=(settings['model'] in ('wan','h3','reference') or
+                    (settings['model']=='music' and settings.get('musicOperation')!='remix') or
                     settings.get('method') in model_manager.HUNYUAN or settings.get('method')=='realesrgan' or
                     settings.get('operation') in ('generate','inpaint'))
                 if self.start_comfy and needs_comfy:
@@ -551,7 +554,7 @@ class Studio:
             # Comfy's copies are temporary. Never remove files outside our own cache.
             for base,pattern in [('ComfyOutputs','VideoGen/*.*'),('ComfyInputs','vg_*.*')]:
                 for f in (self.cache/base).glob(pattern):
-                    if re.fullmatch(r'(?:vg_)?[0-9a-f]{32}(?:_[0-9]+_?)?\.(mp4|png|jpe?g|webp|mp3|wav|glb)', f.name):
+                    if re.fullmatch(r'(?:vg_)?[0-9a-f]{32}(?:_[0-9]+_?)?\.(mp4|png|jpe?g|webp|mp3|wav|flac|glb)', f.name):
                         try:
                             f.unlink()
                         except OSError:
@@ -655,7 +658,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send({'voices':creative.speakers()})
             if route=='/api/identity':
                 return self.send({'app':'video-gen','version':3})
-            if re.fullmatch(r'/((?:app|tools|mesh-viewer|models|creative|editor|audio-tools|workspace|cloud|speech|assistant|updates|connectors|tuning|trash)\.js|(?:style|tools|models|creative|editor|workspace|cloud|assistant|updates|connectors|tuning|trash)\.css|mark\.svg|(?:abyss|halo|pulse|bloom)\.jpg)',route):
+            if re.fullmatch(r'/((?:app|tools|mesh-viewer|models|creative|editor|audio-tools|workspace|cloud|speech|assistant|updates|connectors|tuning|trash|director|music-studio|studio-system|studio-kit)\.js|(?:style|tools|models|creative|editor|workspace|cloud|assistant|updates|connectors|tuning|trash|director|music-studio|studio-system|studio-kit)\.css|mark\.svg|(?:abyss|halo|pulse|bloom)\.jpg)',route):
                 content = {'.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg'}
                 return self.send((STATIC/route[1:]).read_bytes(),200,content[Path(route).suffix])
             if re.fullmatch(r'/asset/[0-9a-f]{32}[.][a-z0-9]{2,4}',route):
@@ -678,7 +681,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         route=urlsplit(self.path).path
-        upload=route in ('/api/upload','/api/fonts')
+        upload=route in ('/api/upload','/api/fonts','/api/project-import')
         if (not self.allowed() or self.headers.get('X-Studio')!=TOKEN or
             self.headers.get('Origin','http://'+self.server.host)!='http://'+self.server.host or
             self.headers.get_content_type()!=('application/octet-stream' if upload else 'application/json')):
@@ -688,6 +691,7 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get('Content-Length',0))
             if upload:
                 if app.updater.restarting:raise ValueError('Studio is restarting for an update.')
+                if route=='/api/project-import':return self.send(portable.receive(app,self.rfile,size))
                 name=parse_qs(urlsplit(self.path).query).get('name',[''])[0]
                 if route=='/api/fonts':
                     import fonts
@@ -700,6 +704,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError('Invalid request.')
             if app.updater.restarting:raise ValueError('Studio is restarting for an update.')
             if self.path=='/api/assistant':return self.send(app.assistant.handle(payload))
+            if self.path=='/api/director':return self.send(director.handle(app,payload))
+            if self.path=='/api/system':return self.send(studio_system.handle(app,payload))
+            if self.path=='/api/project-export':return self.send(portable.export(app,payload))
             if self.path=='/api/projects':return self.send(app.projects.handle(payload))
             if self.path=='/api/trash':return self.send(trash.handle(app,payload,save))
             if self.path=='/api/plan':return self.send(app.projects.plan(app,payload))
@@ -710,6 +717,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/focus':return self.send({'focused':desktop_host.focus(app)})
             if self.path=='/api/models':
                 with app.lock:
+                    if app.network.offline and payload.get('action') in ('install','import'):raise ValueError(studio_system.BLOCKED)
                     if payload.get('action') in ('import','scan','uninstall') and (
                             app.current or any(j['status'] in PENDING for j in app.jobs)
                             or app.projects.planner.locked()):
@@ -722,11 +730,12 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path=='/api/cancel':
                 app.cancel_job(payload['id'])
             elif self.path=='/api/folder':
-                folder=str(app.file(app.find(payload['id'])).parent if payload.get('id') else app.root)
+                folder=str(app.file(app.find(payload['id'])).parent if payload.get('id') else (app.root/'Exports' if payload.get('exports') is True else app.root))
                 if os.name=='nt':os.startfile(folder)
                 else:subprocess.Popen(['/usr/bin/open' if sys.platform=='darwin' else 'xdg-open',folder])
             elif self.path=='/api/quit':
                 with app.lock:
+                    if app.portable_lock.locked():raise ValueError('Wait for this project transfer to finish.')
                     if app.models.busy:raise ValueError('Wait for model setup or cancel it in Settings.')
                     if any(j['status'] in PENDING for j in app.jobs):
                         raise ValueError('Wait for your queue to finish or cancel the active jobs first.')
@@ -777,7 +786,7 @@ def main():
     data.mkdir(exist_ok=True)
     if '--desktop' in sys.argv:
         sys.stdout=sys.stderr=(data/'desktop.log').open('a',encoding='utf-8',buffering=1)
-    desktop_host.initialize_media()
+    desktop_host.initialize_media(offline=(data/'offline-mode').exists())
     lock = (data/'studio.lock').open('a+b')
     if os.name=='nt':
         import msvcrt

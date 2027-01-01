@@ -37,6 +37,10 @@ window.StudioCreative = (() => {
   const profiled = s => s.operation==='convert'||(s.operation==='speak'&&s.useProfile);
   const label = k => modes[k][current(k).operation][1];
   let recording, busy=0, profiles=null, speakerList=null, imageObserver;
+  document.addEventListener('voiceprofileschange',()=>{
+    profiles=null;
+    if(tool==='narrate'&&profiled(current('narrate'))&&!recording)mount('narrate')
+  });
 
   function defaults(k){
     const has = name => typeof state!=='undefined'&&state.available?.[name];
@@ -195,7 +199,8 @@ window.StudioCreative = (() => {
         const clear=action('Clear mask','x',()=>{s.strokes=[];s.assets.mask=[];refreshDraft(s,false)});
         panel.append(input(s,'brush','Brush size · % of picture','range',{min:1,max:25}),box('creativeButtons',undo,clear));
       }else{
-        panel.append(select(s,'ratio','Shape',{square:'1:1 · Square',wide:'Wide',tall:'Portrait'}))
+        panel.append(select(s,'ratio','Shape',{square:'1:1 · Square',wide:'Wide',tall:'Portrait'}));
+        if(window.StudioKit)panel.append(action('Enhance prompt','stars',()=>StudioKit.open('enhance',{target:'image'}),'small'))
       }
       const advanced=more('Generation settings',
         pair(input(s,'steps','Steps','number',{min:5,max:60}),input(s,'guidance','Guidance','number',{min:1,max:15})),
@@ -271,7 +276,8 @@ window.StudioCreative = (() => {
   }
   async function writeProfiles(items){
     await api('projects',{action:'profiles',kind:'voice',items});
-    profiles=items
+    profiles=items;
+    document.dispatchEvent(new Event('voiceprofileschange'))
   }
   async function displayProfiles(s,row){
     try {
@@ -283,7 +289,7 @@ window.StudioCreative = (() => {
       for(const p of profiles)choices.add(new Option(p.name,p.id));
       choices.value=profiles.find(p=>p.id===asset(s,'reference')?.id)?.id||'';
       choices.onchange=()=>{
-        const choice=profiles.find(p=>p.id===choices.value);
+        const choice=profiles?.find(p=>p.id===choices.value);
         setAsset(s,'reference',choice?{id:choice.id,name:choice.filename||choice.name}:null)
       };
       row.append(box('select',choices,glyph('down')));
@@ -334,6 +340,7 @@ window.StudioCreative = (() => {
       if(op!=='stems')panel.append(mic(s,'source'))
     }
     if(profiled(s))panel.append(profilePanel(s));
+    if(window.StudioKit&&['speak','convert'].includes(op))panel.append(action('Singer library','voice',()=>StudioKit.open('singers',{target:'narrate'}),'small'));
     if(op==='record')panel.append(tip('Record a take or extract the audio track from a video. Recording stops at 30 minutes.'));
     if(op==='clean')panel.append(input(s,'reduction','Noise reduction · dB','range',{min:1,max:35}),
       tip('A low cut, adaptive noise reduction and loudness normalization help bring speech forward.'));
