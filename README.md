@@ -2,14 +2,17 @@
 
 [Download for Windows and macOS](https://videogen.fun/) · [Report a bug](https://github.com/lifelessrealm/videogen-source/issues/new) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
-Desktop source for **Video Gen 3.3.14**, a local-first creative studio. Bring your existing clips into the timeline, animate captions, generate images, video, music, narration and 3D assets, or ask Studio Assistant to plan an edit. Choose the models and storage location in Settings. Local editing works independently of paid API accounts.
+Desktop source for **Video Gen 3.3.15**, a local-first creative studio. Bring your existing clips into the timeline, animate captions, generate images, video, music, narration and 3D assets, or ask Studio Assistant to plan an edit. Choose the models and storage location in Settings. Local editing works independently of paid API accounts.
 
-## What’s new in 3.3.14
+## What’s new in 3.3.15
+
+* **Timeline Studio** places the preview beside your clip controls with separate text, video and audio tracks below. Drag the filmstrip handles to trim a shot, step a frame at a time or jump between cuts.
+* **Overview** lets you navigate the entire project without changing zoom. The caption switch below the preview leaves your exported subtitles unchanged.
+
+## Recent updates
 
 * **Director Studio** puts the song, preview and scene strip in one workspace. Plan from a prompt, preview a scene against its lyric cue, choose a camera move or rearrange shots without shifting the lyrics. Send the cut to Timeline with editable subtitles.
 * **Quick montage** keeps the existing workflow for cutting your clips to a beat. You can switch back without losing your clip order.
-
-## Recent updates
 
 * **Vocal Studio** puts the lead vocal beside a singer sample. Select a saved singer, switch backing music on or off, and compare your original with the conversion at the same point. Export MP3, WAV or FLAC.
 * **Separate vocals** opens the Audio tool to isolate a lead or instrumental. Send the finished stem straight back to Voice.

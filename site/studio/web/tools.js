@@ -17,7 +17,7 @@ let tool='video',disposeMesh=null,importLabel='';
 const fileTypes={image:'.png,.jpg,.jpeg,.webp',video:'.mp4,.mov,.webm,.mkv,.m4v,.avi',audio:'.wav,.mp3,.m4a,.aac,.flac,.ogg'};
 fileTypes.visual=fileTypes.image+','+fileTypes.video;
 const notes={
- editor:['Timeline','Timeline editor','timeline','Export video'],
+ editor:['Timeline','Timeline Studio','timeline','Export video'],
  image:['Image','Image studio','image','Generate image'],
  video:['Video','New video','film','Generate video'],
  edit:['Resize','Export video','edit','Export MP4','Set the final frame size','Keep the full picture with bars or crop the edges to fill the frame. Choose Lanczos for a fast export or Real-ESRGAN to enhance detail in short clips.'],
@@ -435,6 +435,7 @@ function toolIntro(){
 }
 function toolShelf(){
  if(!active&&tool==='editor')return;
+ if(tool==='editor')StudioEditor.showResult();
  if(!active&&(tool==='image'||tool==='narrate'))return StudioCreative.shelf(tool);
  const media=active?recentJobs():recentJobs().filter(j=>j.settings.model===tool);
  $('shelfSwitch').hidden=!media.length;

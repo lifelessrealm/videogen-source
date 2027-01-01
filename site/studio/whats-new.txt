@@ -1,3 +1,8 @@
+Timeline Studio
+* Scrub the time ruler or jump between cuts. Drag across Overview to navigate a long project without losing your zoom.
+* Trim video on a source filmstrip, step one frame at a time and reorder clips with Earlier and Later. Select a transition between shots to preview it.
+* See text, video thumbnails and audio waveforms on separate tracks. Preview captions on or off without changing your export.
+
 Director Studio
 * Open Music video to start with a song prompt, a Music Studio arrangement or an existing track. Choose Film, Neon or Mono and plan up to 24 scenes. Quick montage is one click away.
 * Scrub the song waveform, preview lyric cues, change camera direction and rearrange shots without moving the lyrics. Lock favorite takes and review each render before it enters the queue.
