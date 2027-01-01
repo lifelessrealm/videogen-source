@@ -44,4 +44,4 @@ python -m unittest discover -s tests -p test_server.py
 
 Video Gen desktop source is available under the [GNU General Public License, version 3 only](LICENSE) (GPL-3.0-only). Bundled typefaces retain their [original notices and licenses](site/studio/font-licenses.txt). Third-party models, runtimes and external services have separate terms. The license includes no warranty.
 
-This repository publishes reviewed desktop source snapshots. Propose changes through a pull request. Official releases go through a separate production build. Production credentials, signing services, site infrastructure, model weights, demo footage and private projects are excluded.
+This repository publishes reviewed desktop source snapshots. Propose changes through a pull request. The required **Desktop / verified source** status is posted by a maintainer after local validation of the exact pull request commit. The optional GitHub Actions workflow is manual. Official releases go through a separate production build. Production credentials, signing services, site infrastructure, model weights, demo footage and private projects are excluded.
