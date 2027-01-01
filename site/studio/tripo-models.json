@@ -1,0 +1,105 @@
+{
+  "triposr": {
+    "name": "TripoSR",
+    "revision": "107cefdc244c39106fa830359024f6a2f1c78871",
+    "source": {
+      "LICENSE": "ade0a66629bdd7e01e46b3296b3851cff0fd27989bca53da470ad6e96ed620fb",
+      "tsr/models/network_utils.py": "b3d48e86be9ca3f3abc1bfd774f640fd350e4365843d804e2a3145e7692e1419",
+      "tsr/models/tokenizers/triplane.py": "44811fbd53013d6f49e229ecfd0717f89dd8ebeb71608aeb1f8e5ed1d5e8e378",
+      "tsr/models/transformer/attention.py": "347c1a707257cb4eb664ebe9ecd16db7b6006131e74925c049245d2c0101ba7e",
+      "tsr/models/transformer/basic_transformer_block.py": "ced8ce4c5c5bbc13368130bc15dee1717cc6bc7f35699f64d03aeec185b1198e",
+      "tsr/models/transformer/transformer_1d.py": "fd83a71d59d04ef0a45dbadcc63f9d56d354ebc011a40f5589eb1786a1dd15f4"
+    },
+    "weights": [
+      {
+        "path": "TripoSR/config.yaml",
+        "url": "https://huggingface.co/stabilityai/TripoSR/resolve/5b521936b01fbe1890f6f9baed0254ab6351c04a/config.yaml",
+        "size": 987,
+        "sha256": "74ca708ce086bf68e97709ea6b3d91f14717921c04691e84043f0eb8fcc68e62"
+      },
+      {
+        "path": "TripoSR/model.ckpt",
+        "url": "https://huggingface.co/stabilityai/TripoSR/resolve/5b521936b01fbe1890f6f9baed0254ab6351c04a/model.ckpt",
+        "size": 1677246742,
+        "sha256": "429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee"
+      },
+      {
+        "path": "TripoSR/dino.json",
+        "url": "https://huggingface.co/facebook/dino-vitb16/resolve/f205d5d8e640a89a2b8ef0369670dfc37cc07fc2/config.json",
+        "size": 454,
+        "sha256": "b87c0270b97db085fd82cf114a761fd0f62ae7914fbd407c752a2260646b689c"
+      }
+    ]
+  },
+  "triposg": {
+    "name": "TripoSG",
+    "revision": "a2fce33522cebc080247ad35ab811aeeedc19581",
+    "source": {
+      "LICENSE": "0fc2acd0176b345d3da59f466861ad09b78698de4200739aeaa2ffc9ae7a6842",
+      "triposg/inference_utils.py": "ae2d7666cad979fc0673d755b3099a558bbfdafee1db504f9730c2b04d16972f",
+      "triposg/models/attention_processor.py": "0c4eafb4584ce863834e63f4a05af935476b1a1b925c3ca1fb83a26cfb083ebb",
+      "triposg/models/autoencoders/__init__.py": "9b698430cfcbe6389bc751d743578a87579cc97c8ac4effd5e062726e8e45087",
+      "triposg/models/autoencoders/autoencoder_kl_triposg.py": "4e1c1f4bd9477fd8ae6c9b0cfcd7f2404c37b53d2e9f98eb0082093d120af045",
+      "triposg/models/autoencoders/vae.py": "309195e744d71b349e0fd450b17a065172daac693afa43e22865231b25590dab",
+      "triposg/models/embeddings.py": "fd5ef3792bf1620b0f41a0001e229f39eb91f6d7ea3b4a25a828e5c9e004e343",
+      "triposg/models/transformers/__init__.py": "0d6648bc1e3d115805f42ff5512b33f793429cc1c84155fb81af496b17de3b4c",
+      "triposg/models/transformers/modeling_outputs.py": "a73a4375f2341af4a3cbfddb67204bae81ebd53e6e8f4f951064879bbc68eee4",
+      "triposg/models/transformers/triposg_transformer.py": "ddb495c3d89e222364e7c3a4b906847c9109067361b9ee7bdcdaf7923cf2810b",
+      "triposg/pipelines/pipeline_triposg.py": "d2f978343716fdca98083808e95bf5844fdbcb6eb00702686e83c52150817ae4",
+      "triposg/pipelines/pipeline_triposg_output.py": "d734812a9a87e6901c29c20dbd07201c75666f0e33a39d4dcd0df5d8036f8d54",
+      "triposg/pipelines/pipeline_utils.py": "855679afdf32b9ee03e225dca423b379be7b3786b9669df6a20ba0b79a240945",
+      "triposg/schedulers/__init__.py": "5559c9e43858b003dbfc86ac178ae0c84c2c2d834238c5af1f1843a2a64dbdcb",
+      "triposg/schedulers/scheduling_rectified_flow.py": "6edaa6f5bccbf99d11c2e5ab81fbf9c319dd0dc2f3b89235d3fd43a606a401f7"
+    },
+    "weights": [
+      {
+        "path": "TripoSG/feature_extractor_dinov2/preprocessor_config.json",
+        "url": "https://huggingface.co/VAST-AI/TripoSG/resolve/2c1c516d22d58db486a058d98d31bb6177344e06/feature_extractor_dinov2/preprocessor_config.json",
+        "size": 436,
+        "sha256": "14e780d86fa1861f8751f868d7f45425b5feb55c38ca26f152ca5097ab30f828"
+      },
+      {
+        "path": "TripoSG/image_encoder_dinov2/config.json",
+        "url": "https://huggingface.co/VAST-AI/TripoSG/resolve/2c1c516d22d58db486a058d98d31bb6177344e06/image_encoder_dinov2/config.json",
+        "size": 1104,
+        "sha256": "8ed81b0d5ffd2c8b2cecd7dc1326d3eefa409bc9d525537b6b2a3c70a992fd02"
+      },
+      {
+        "path": "TripoSG/image_encoder_dinov2/model.safetensors",
+        "url": "https://huggingface.co/VAST-AI/TripoSG/resolve/2c1c516d22d58db486a058d98d31bb6177344e06/image_encoder_dinov2/model.safetensors",
+        "size": 1217522888,
+        "sha256": "399fba97a95f22c36834418bc69373364a99af3a1153da1c0fb31db567c92e23"
+      },
+      {
+        "path": "TripoSG/scheduler/scheduler_config.json",
+        "url": "https://huggingface.co/VAST-AI/TripoSG/resolve/2c1c516d22d58db486a058d98d31bb6177344e06/scheduler/scheduler_config.json",
+        "size": 158,
+        "sha256": "ea7c9b4d502dcaba97cd85291cfd7dbd3c6c82cbc4c775af5c6d9224864279c9"
+      },
+      {
+        "path": "TripoSG/transformer/config.json",
+        "url": "https://huggingface.co/VAST-AI/TripoSG/resolve/2c1c516d22d58db486a058d98d31bb6177344e06/transformer/config.json",
+        "size": 191,
+        "sha256": "54ad779e68f9bc7303122cdf291f6db48dec7c67e41d28c05ac359daf914128a"
+      },
+      {
+        "path": "TripoSG/transformer/diffusion_pytorch_model.safetensors",
+        "url": "https://huggingface.co/VAST-AI/TripoSG/resolve/2c1c516d22d58db486a058d98d31bb6177344e06/transformer/diffusion_pytorch_model.safetensors",
+        "size": 5758280104,
+        "sha256": "9192b5923f7b605b394192809aa2ceb73bf0f4009674d8e3b999b45bb97d4bf2"
+      },
+      {
+        "path": "TripoSG/vae/config.json",
+        "url": "https://huggingface.co/VAST-AI/TripoSG/resolve/2c1c516d22d58db486a058d98d31bb6177344e06/vae/config.json",
+        "size": 335,
+        "sha256": "2fb6ba9b364d42c9681879dca0f7edcb978f2db974a1ca4b15d28f9b15a5baed"
+      },
+      {
+        "path": "TripoSG/vae/diffusion_pytorch_model.safetensors",
+        "url": "https://huggingface.co/VAST-AI/TripoSG/resolve/2c1c516d22d58db486a058d98d31bb6177344e06/vae/diffusion_pytorch_model.safetensors",
+        "size": 970685468,
+        "sha256": "a2e667c24927a5a35e5f19fcb4c75890e9399aa966b6db8131d7df733a750c8b"
+      }
+    ]
+  }
+}

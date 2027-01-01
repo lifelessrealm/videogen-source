@@ -1,0 +1,22 @@
+#appUpdates{position:relative}
+#appUpdates svg{width:18px;height:18px}
+#appUpdates.has-release:after{content:"";position:absolute;right:2px;top:2px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--raised)}
+#releaseDialog{width:min(460px,94vw);padding:24px;border-radius:24px;overflow:auto;max-height:90vh;color:var(--fg);font-size:14px}
+#releaseDialog .releaseTop,#releaseDialog .releaseHeading,#releaseDialog .releaseActions,#releaseMcp,.releaseToggle{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#releaseDialog h2{margin:4px 0;font-size:22px;letter-spacing:-.6px}
+#releaseDialog small,#releaseBadge{font-size:11px;color:var(--accent);letter-spacing:.04em;font-weight:650}
+#releaseDialog section,#releaseMcp{padding:16px;background:var(--raised);border:1px solid var(--outline);border-radius:16px;margin:18px 0 14px}
+#releaseDialog p,#releaseMcp small{font-size:13px;color:var(--muted);line-height:1.55;margin:8px 0;letter-spacing:normal;font-weight:400;white-space:pre-line}
+#releaseDialog .releaseActions{justify-content:flex-start;flex-wrap:wrap;gap:6px;margin-top:16px}
+#releaseDialog .releaseActions button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--outline);font-size:12px;font-weight:600}
+#releaseDialog button:is(:focus-visible,:hover){border-color:var(--accent)}
+#releaseDialog #releaseClose{font-size:22px;height:34px;width:34px}
+#releaseDialog #releaseApply{background:var(--accent);color:var(--base)}
+#releaseDialog .releaseToggle{justify-content:flex-start;cursor:pointer}
+#releaseAuto{appearance:auto;padding:0;width:16px;height:16px;accent-color:var(--accent)}
+#releaseMcp{width:100%;text-align:left;margin-bottom:0}#releaseMcp small{margin:3px 0 0;display:block}
+@media(max-width:1220px){#gpu{display:none}.top .right{gap:5px}.top nav button{padding-inline:9px}}
+@media(max-width:1030px){.top{gap:6px}#projects span{max-width:78px}}
+@media(max-width:760px){.top .right{gap:4px}.top .right .round,.top .right .chip{width:30px;height:32px}#chrome{padding-left:4px}}
+@media(max-width:610px){.top .right{flex:1;justify-content:flex-end;flex-wrap:wrap}#appUpdates,#assistantToggle{flex-shrink:0}}
+#releaseHistory{margin:10px 0 16px}#releaseHistory summary{font-size:13px;color:var(--accent);font-weight:600;cursor:pointer}

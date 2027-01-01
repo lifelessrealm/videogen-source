@@ -1,0 +1,20 @@
+#advanced .tuneProfiles{display:flex;gap:3px;background:var(--well);border:1px solid var(--line);border-radius:13px;padding:3px}
+.tunePreset{flex:1;font-size:12px;min-height:32px;border-radius:10px;color:var(--muted);font-weight:650}
+.tunePreset[aria-pressed=true]{background:var(--raised);color:var(--accent);box-shadow:0 1px 4px #0001}
+.tunePreset:hover{color:var(--fg)}
+#advanced .tuneHint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:8px}
+#advanced .two select{font-size:13px;padding-left:10px;padding-right:26px}
+#advanced .two .select i{right:8px}
+#speech{width:min(510px,94vw);overflow:auto}
+#speech h2{font-size:22px}
+#speech p{font-size:13px;color:var(--muted);line-height:1.55;margin:14px 0}
+#speech label{margin:0 0 6px;display:block}
+#speech .two{margin-top:14px}
+#speech .speechArrow{width:16px;height:16px;position:absolute;right:12px;pointer-events:none}
+#speech progress{width:100%;accent-color:var(--accent)}
+#speech .row{justify-content:space-between;gap:12px}
+#speech .primary,#speech .small{width:auto;min-height:40px;padding:8px 16px}
+.speechPreview{max-height:42vh;overflow:auto;border:1px solid var(--line);background:var(--well);border-radius:14px;padding:10px}
+.speechPreview>div{display:flex;align-items:baseline;gap:16px;font-size:14px;padding:8px 4px;overflow-wrap:anywhere}
+.speechPreview time{color:var(--accent);font-variant-numeric:tabular-nums}
+@media(max-width:420px){#speech .two{grid-template-columns:1fr}}
