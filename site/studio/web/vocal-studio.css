@@ -1,0 +1,158 @@
+/* Vocal Studio keeps the primary action in the frame. Only the workspace
+   scrolls at compact heights. Inputs allocate remaining room to the audio. */
+#extra .vocalStudio{
+ --vsLilac:#baabff;--vsSpace:clamp(11px,1.85vh,22px);--vsPad:clamp(14px,1.35vw,26px);
+ width:100%;height:100%;min-height:0;min-width:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+ display:grid;grid-template-rows:minmax(min-content,1fr) auto auto auto auto;gap:var(--vsSpace);
+ grid-template-columns:minmax(0,1fr);container:vocal / inline-size
+}
+[data-theme=light] #extra .vocalStudio{--vsLilac:#6947ad}
+.vocalStudio *{min-width:0}
+.vsPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vsSpace)}
+.vocalStudio .glass{border-radius:clamp(17px,1.45vw,24px);padding:var(--vsPad)}
+.vsCard,.vsFilled,.vsInfo{display:flex;flex-direction:column;gap:var(--vsSpace)}
+.vsCard{container:vocalCard / inline-size}
+.vsHead,.vsSummary,.vsOptions,.vsCaption,.vsBacking,.vsControls,.vsActions,.vsTabs,.vsPreview,.vsTransport,.vsFoot,.vsSeed{
+ display:flex;align-items:center;gap:10px
+}
+.vsHead,.vsSummary,.vsCaption,.vsOptions{flex:none}
+.vsCard .vsHead h2,.vsPlayer .vsHead h2{font-size:clamp(15px,1.25vw,20px);font-weight:650;letter-spacing:-.024em;margin:0}
+.vsCard .vsHead h2{margin-right:auto}
+.vsNumber{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--tint);font-size:13px;font-weight:700;color:var(--accent);flex:none}
+.vs-sample .vsNumber{color:var(--vsLilac);background:color-mix(in srgb,var(--vsLilac) 15%,transparent)}
+.vsHead button,.vsActions>*{flex:none}
+.vsIcon,.vsLink,.vsMenu .small{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ color:var(--muted);padding:0;font-size:13px;text-decoration:none;background:none;border-radius:10px;flex:none}
+.vsIcon{width:33px;height:33px;border:1px solid var(--outline);background:var(--well)}
+#vocalTools .vsIcon{background:transparent;border:0}
+.vsIcon i,.vsLink i,.vsFoot i{width:16px;height:16px;flex:none}
+.vsLink{color:var(--accent);min-height:30px;padding:3px 6px;font-weight:580}
+.vsIcon:hover,.vsLink:hover,#vocalTools .vsIcon:hover,.vsMenu .small:hover{background:var(--raised);color:var(--fg)}
+.vsActions a.vsIcon{background:var(--tint);color:var(--accent)}
+.vsArea,.vsFilled{flex:1;min-height:0;display:flex;border-radius:13px}
+.vsArea.drag{outline:2px dashed var(--edge);outline-offset:3px}
+.vsFilled{justify-content:space-evenly}
+.vsPick{flex:1;min-height:98px;align-self:stretch;display:flex;flex-direction:column;gap:6px;padding:10px;
+ background:var(--well);border:1px dashed var(--hover);border-radius:13px;font-size:14px;font-weight:600;color:var(--text)}
+.vsPick i{color:var(--accent);width:24px;height:24px}
+.vs-sample .vsPick i{color:var(--vsLilac)}
+.vsPick small,.vsCaption,.vsFoot,.vsQuality,.vsHint,.vsInfo span,.vsMeta,.vsReport{color:var(--muted);font-size:13px;font-weight:450;line-height:1.42}
+.vsPick:hover,.vsArea.drag .vsPick{border-color:var(--edge);background:var(--tint)}
+.vsPick[aria-invalid=true]{border-color:var(--danger)}
+.vsInfo{flex:1;gap:3px}
+.vsInfo strong,.vsInfo span,.vsMeta,.vsReport{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vsInfo strong{font-size:clamp(14px,1vw,17px);font-weight:630;letter-spacing:-.015em;color:var(--fg)}
+.vsCover{display:grid;place-items:center;border-radius:11px;flex:none;width:clamp(42px,3.5vw,64px);aspect-ratio:1;
+ background:radial-gradient(ellipse 75% 57% at 25% 98%,#392255 54%,transparent 57%),
+ radial-gradient(ellipse 70% 80% at 62% 101%,#e66849 55%,transparent 57%),
+ radial-gradient(circle at 64% 32%,#ffd092 23%,transparent 25%),linear-gradient(145deg,#663996,#eb7249)}
+.vs-sample .vsCover{border-radius:50%;color:white;font-size:18px;font-weight:680;text-shadow:0 1px 5px #2b104880;
+ background:radial-gradient(ellipse at 31% 76%,#b484d6,transparent 50%),linear-gradient(125deg,#a286ef,#8956b2 50%,#d296c9)}
+.vsPreview{flex:1;min-height:56px;max-height:clamp(100px,16vh,240px)}
+.vsCaption{justify-content:space-between;min-height:30px}
+.vsCaption .kitCheck{margin:0;gap:8px;font-size:13px}
+.vocalStudio .vsBacking{padding-block:clamp(9px,1.55vh,18px);gap:var(--vsSpace);min-height:60px}
+.vsBacking .vsFilled{flex-direction:row;align-items:center}
+.vsBacking .vsSummary{flex:0 1 45%;gap:7px}
+.vsBacking .vsInfo strong{font-size:13px}
+.vsBacking .vsInfo span{font-size:12px}
+.vsBacking .vsPreview{min-height:40px;height:clamp(40px,5.5vh,69px)}
+.vsBacking .vsCover{display:none}
+.vsBacking .vsPick{min-height:40px;padding:5px;flex-direction:row;font-size:13px;color:var(--muted)}
+.vsBacking .vsPick i{height:16px;width:16px;color:var(--safe)}
+.vsBacking .vsBackLabel{display:flex;align-items:center;gap:8px;font-size:14px;margin:0;white-space:nowrap}
+.vsBackLabel input[type=checkbox]{appearance:auto;accent-color:var(--edge);width:17px;height:17px;padding:0;margin:0}
+.vsBacking.vsMuted .vsPreview:before{content:'Excluded from conversion';font-size:12px;color:var(--muted)}
+.vsBacking.vsMuted .vsInfo{opacity:.75}
+.vsSeed label{margin:0;font-size:13px}
+.vsSeed input[type=number]{width:122px;height:36px;padding-inline:10px;font-size:13px}
+.vsQuality{margin-inline:4px auto}
+.vsTabs{padding:3px;gap:2px;background:var(--well);border:1px solid var(--outline);border-radius:12px}
+.vsTabs .vsTab{border-radius:8px;padding:5px 12px;font-size:13px;font-weight:560;color:var(--muted);min-height:27px}
+.vsTabs .vsTab:hover{color:var(--fg);background:var(--raised)}
+.vsTabs .vsTab[aria-pressed=true]{color:var(--fg);background:var(--active);box-shadow:0 1px 4px #0001}
+.vsPlayer{display:flex;flex-direction:column;gap:10px}
+.vsMeta{flex:1}
+.vsPlayer .vsTabs{margin-left:auto;flex:none}
+.vsControls{gap:14px}
+.vsTransport{flex:1;height:clamp(42px,6vh,74px)}
+.vsHint,.vsReport,.vsFoot{margin:0}
+.vsFoot{font-size:12px;gap:7px;padding-inline:2px}
+.vsActions{gap:6px;margin-left:auto}
+.vsMenu{display:flex;flex-direction:column;margin-top:12px;gap:3px}
+.vsMenu .small{justify-content:flex-start;text-align:left;gap:10px;padding:10px;overflow-wrap:anywhere;color:var(--fg)}
+.vsMenu i{flex:none}
+@container vocalCard (max-width:360px){
+ .vsHead,.vsSummary,.vsCaption{gap:6px}
+ .vsHead .vsLink,.vsCaption .vsLink,.vsCaption,.vsCaption .kitCheck,.vsInfo span,.vsPick small{font-size:12px}
+ .vsHead .vsLink,.vsCaption .vsLink{padding:3px}
+ .vsCaption .vsLink i{display:none}
+ .vsCover{width:36px}
+ .vsHead .vsIcon,.vsSummary .vsIcon{width:30px;height:30px}
+}
+@container vocalCard (max-width:280px){
+ .vsHead .vsLink i,.vsCover{display:none}
+ .vsCard .vsHead h2{font-size:14px}
+ .vsNumber{width:18px;height:18px}
+ .vsHead .vsLink{font-size:11px;padding:2px}
+ .vsCaption{flex-wrap:wrap}
+}
+@container vocal (max-width:820px){
+ .vsBacking .vsFilled{gap:8px}
+ .vsBacking .vsInfo span{display:none}
+ .vsBacking .vsSummary{flex-basis:51%}
+ .vsBacking .vsBackLabel,.vsLink,.vsSeed label,.vsQuality,.vsTabs .vsTab{font-size:12px}
+ .vsTabs .vsTab{padding-inline:9px}
+ .vsBacking .vsLink{width:31px;height:31px;font-size:0;gap:0}
+ .vsBacking .vsIcon{width:30px;height:30px}
+ .vsSeed input[type=number]{width:99px;padding-inline:6px}
+}
+@container vocal (max-width:565px){
+ .vsPair{grid-template-columns:minmax(0,1fr)}
+ .vsBacking,.vsBacking .vsFilled,.vsControls,.vsOptions,.vsPlayer .vsHead{flex-wrap:wrap}
+ .vsBacking .vsArea{order:3;flex-basis:100%}
+ .vsBacking .vsSummary,.vsBacking .vsPreview,.vsTransport{flex-basis:100%}
+ .vsBacking .vsLink{width:auto;font-size:12px;gap:6px;margin-left:auto}
+ .vsActions{margin-left:0}
+ .vsQuality,.vsMeta{order:3;flex-basis:100%}
+ .vsOptions .vsTabs{margin-left:auto}
+}
+@media(max-height:735px),(max-width:960px){
+ #extra .vocalStudio{--vsSpace:10px;--vsPad:12px}
+ .vsFoot{font-size:11.5px}
+ .vsPlayer{gap:6px}
+}
+@media(max-height:630px){
+ #extra .vocalStudio{--vsSpace:7px;--vsPad:9px}
+ .vocalStudio .vsBacking{min-height:48px;padding-block:6px}
+ .vsCard .vsPreview{min-height:55px}
+ .vsCaption{min-height:26px}
+ .vsPick{min-height:72px}
+}
+@media(min-width:650px) and (max-height:610px){
+ body[data-tool=voice] #create{--sf-gap:6px}
+ #extra .vocalStudio{--vsSpace:4px;--vsPad:5px}
+ .vocalStudio .glass{padding-inline:10px;border-radius:14px}
+ .vocalStudio .vsIcon,.vocalStudio .vsLink,.vsCaption{height:26px;min-height:26px}
+ .vocalStudio .vsIcon{width:26px;border-radius:8px}
+ .vsCover{width:28px;border-radius:8px}
+ .vs-sample .vsCover{border-radius:50%;font-size:14px}
+ .vsCard .vsInfo span{display:none}
+ .vsCard .vsInfo strong,.vsCard .vsHead h2{font-size:13px}
+ .vocalStudio .vsBacking{min-height:42px;padding-block:3px}
+ .vsBacking .vsPreview,.vsBacking .vsPick,.vsBacking .va-strip{min-height:34px;height:34px}
+ .vsPreview .va-strip .va-plot{min-height:28px}
+ .vsCard .vsPreview,.vsCard .va-strip{min-height:46px}
+ .vsSeed input[type=number]{height:30px}
+ .vsTabs{padding:2px;border-radius:10px}
+ .vsTabs .vsTab{min-height:22px;padding:3px 8px;font-size:12px}
+ .vsPlayer{gap:3px;padding-block:5px}
+ .vsPlayer .vsHead h2{font-size:13px}
+ .vsPlayer .va-strip,.vsTransport{min-height:34px;height:34px}
+ .vsPlayer .va-strip .va-play{height:30px;width:30px}
+ .vsFoot,.vsMeta{font-size:11px}
+}
+@media(max-width:649px){
+ #extra .vocalStudio{height:auto;overflow:visible}
+ .vsCard .vsPreview{height:80px}
+}

@@ -58,7 +58,7 @@ async function desktop(page,platform){
      const r=el.getBoundingClientRect();
      if(r.width===0||r.left<0||r.right>innerWidth||r.bottom>innerHeight)failures.push(el.id||el.textContent);
     }
-    if(document.querySelector(tool==='music'?'#songDock':tool==='faces'?'.swapPanel':'.preview').getBoundingClientRect().bottom<innerHeight*.9)failures.push('unused height');
+    if(document.querySelector(tool==='music'?'#songDock':tool==='faces'?'.swapPanel':tool==='voice'?'.vocalStudio':'.preview').getBoundingClientRect().bottom<innerHeight*.9)failures.push('unused height');
     return failures;
    },tool);
    assert.deepEqual(problems,[],platform+' '+width+' × '+height+' '+tool+' '+problems);

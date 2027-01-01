@@ -1,0 +1,52 @@
+/* Reusable transports inside an input, the optional instrumental and the comparison dock. */
+.va-strip{
+ --va-tint:var(--va-color,var(--accent));
+ display:flex;align-items:center;gap:12px;width:100%;min-width:0;flex:1;
+ height:100%;min-height:40px;container:vocalAudio / inline-size
+}
+.va-strip[data-kind=sample],.va-strip[data-kind=output]{--va-tint:var(--va-color,#b3a0ff)}
+.va-strip[data-kind=backing]{--va-tint:var(--va-color,#77dabc)}
+[data-theme=light] .va-strip:is([data-kind=sample],[data-kind=output]){--va-tint:var(--va-color,#7454b9)}
+[data-theme=light] .va-strip[data-kind=backing]{--va-tint:var(--va-color,#14735f)}
+.va-strip:is([data-kind=lead],[data-kind=sample]){
+ background:var(--well);border-radius:12px;padding:5px clamp(9px,1vw,17px);min-height:55px
+}
+.va-strip .va-play{
+ width:34px;height:34px;flex:none;padding:0;border-radius:50%;
+ border:1px solid var(--outline);background:var(--surface);color:var(--va-tint)
+}
+.va-strip[data-kind=output] .va-play{background:var(--fg);color:var(--base);width:36px;height:36px}
+.va-strip[data-kind=backing] .va-play{width:30px;height:30px}
+.va-strip .va-play:enabled:hover{background:var(--va-tint);color:var(--base)}
+.va-strip .va-play svg{display:block;width:17px;height:17px}
+.va-strip .va-play[aria-pressed=false] .va-pause,.va-strip .va-play[aria-pressed=true] .va-start{display:none}
+.va-strip .va-plot{flex:1;min-width:0;position:relative;align-self:stretch;min-height:32px;max-height:84px;margin-block:auto;height:100%;border-radius:5px}
+.va-strip .va-plot:has(.va-seek:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+.va-strip .va-wave{position:absolute;inset:4px 0;display:flex;align-items:center;pointer-events:none}
+.va-strip .va-wave svg{height:100%;width:100%;stroke:var(--va-tint);stroke-linecap:round;stroke-width:2.7;fill:none}
+.va-strip .va-wave path:first-child{opacity:.39}
+.va-strip .va-wave path:last-child{clip-path:inset(0 calc(100% - var(--va-played)) 0 0)}
+.va-strip .va-wave:not(.va-samples) svg{display:none}
+.va-strip .va-wave:not(.va-samples)::before{
+ content:"";width:100%;height:4px;border-radius:4px;
+ background:linear-gradient(to right,var(--va-tint) var(--va-played),var(--outline) var(--va-played))
+}
+.va-strip .va-wave::after{
+ content:"";position:absolute;left:var(--va-played);top:-2px;bottom:-2px;
+ width:7px;transform:translateX(-50%);background:var(--fg);
+ clip-path:polygon(0 0,100% 0,100% 4px,63% 6px,63% 100%,37% 100%,37% 6px,0 4px)
+}
+.va-strip .va-limit{
+ position:absolute;inset:0 0 0 auto;border-left:1px dashed var(--muted);
+ background:color-mix(in srgb,var(--base) 60%,transparent)
+}
+.va-strip input.va-seek{position:absolute;inset:0;height:100%;width:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.va-strip input.va-seek:disabled{cursor:wait}
+.va-strip .va-duration,.va-strip .va-status{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.va-strip .va-duration{flex:none;white-space:nowrap}
+.va-strip .va-status{line-height:1.3}
+@container vocalAudio (max-width:260px){
+ .va-strip .va-play,.va-strip[data-kind=output] .va-play{width:29px;height:29px}
+ .va-strip .va-duration{font-size:11px}
+ .va-strip[data-kind=backing] .va-duration{display:none}
+}

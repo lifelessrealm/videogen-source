@@ -24,7 +24,7 @@ const notes={
  music:['Music','New song','music','Generate song','Give your song a starting point','Choose a style below or describe the instruments, mood and vocal delivery. Leave lyrics empty for instrumental music.'],
  montage:['Music video','Music video','montage','Make music video','Cut your visuals to the beat','Pick a track and arrange up to 32 clips and photos. Each gets one cut, then the sequence repeats for the length of the song. Set a tempo if you know it.'],
  narrate:['Audio','Voice & captions','audio','Create audio'],
- voice:['Voice','Convert vocals','voice','Convert vocals','Start with a clean vocal take','Use isolated lead vocals and a clear 5–10 second sample of the authorized singer. Seed-VC uses the reference for this take. Backing audio starts at zero.'],
+ voice:['Voice','Voice','voice','Convert vocals','Start with a clean vocal take','Use isolated lead vocals and a clear 5–10 second sample of the authorized singer. Seed-VC uses the reference for this take. Backing audio starts at zero.'],
  faces:['Face swap','Face swap','faces','Swap face','Keep the original performance','Choose a photo or clip and add clear references of the replacement. For a group, add a reference of the original person to help keep other faces unchanged.'],
  reference:['Recast','Recast a scene','reference','Recreate scene','Change the person or outfit','Identify the subject by position and clothing. H3 redraws the scene using your references. Framing and other details can change. Try a short clip first.'],
  mesh:['3D model','New 3D model','mesh','Build 3D model','Start with a model sheet','Use matching views on white or transparent backgrounds, evenly spaced with no labels. Download the GLB for Godot or Blender. Built-in mode can add a texture, spine rig and simple motion. Check the mesh before production use.']
@@ -59,6 +59,7 @@ function switchTool(key,clear=true){
  if(sending)return notice('Wait for the import to finish.');
  if(tool==='narrate'||tool==='image')StudioCreative.leave();
  if(tool==='editor')StudioEditor.leave?.();
+ if(tool==='voice'&&key!=='voice')VocalStudio.leave();
  if(tool==='faces'&&key!=='faces')SwapStudio.leave();
  if(tool==='music'&&key!=='music'){SongPlayer.leave();$('songTools').replaceChildren()}
  tool=key;
@@ -71,6 +72,7 @@ function switchTool(key,clear=true){
  else if(key!=='video'){
   if(!toolPanels[key])buildPanel(key);
   $('extra').replaceChildren(toolPanels[key]);
+  if(key==='voice')VocalStudio.activate();
   if(key==='faces')SwapStudio.activate();
   if(key==='music')StudioMusic.activate()
  }
@@ -135,8 +137,9 @@ function buildPanel(k){
   panel.append(select('style','Overlay','clean',{clean:'Clean picture',pulse:'Live waveform'}));
   info('Cuts repeat to the end of the track, up to 30 minutes. Photos slowly zoom in. Clips use their opening seconds and the song replaces clip audio.')
  }else if(k==='voice'){
-  attach('source','Lead vocal · Isolated','audio');attach('reference','Singer sample · 5–10 seconds','audio');attach('backing','Instrumental backing','audio',1,false);
-  optional('Variation',seed());info('Use a singer’s voice with permission. Seed-VC takes the first 10 seconds as a reference and converts a performance without training a saved voice model.')
+  const source=attach('source','Lead vocal','audio'),reference=attach('reference','Singer sample','audio');
+  const backing=attach('backing','Backing track','audio',1,false);
+  return VocalStudio.mount({panel,source,reference,backing,seed:seed(),...StudioKit.attach(k,panel)})
  }else if(k==='faces'){
   SwapStudio.mount({panel,attach,select,field,row})
  }else if(k==='reference'){
@@ -186,6 +189,9 @@ function buildPanel(k){
 
 
 function redrawFiles(spec){
+ if(spec.redraw){
+  window.StudioKit?.changed(spec);spec.redraw();controls();window.draftChanged?.();return
+ }
  const items=spec.items;
  spec.buttonPick.hidden=items.length>=spec.max;spec.list.replaceChildren();
  items.forEach((a,n)=>{
@@ -212,14 +218,19 @@ function previewAsset(a){
  const p=el(kind,'inspect');p.src=a.url;p.controls=true;p.alt=a.name;
  dialog('Source preview',a.name);$('about').prepend(p)
 }
+function clearSingle(spec){
+ for(const a of spec.items)if(a.file)URL.revokeObjectURL(a.url);
+ spec.items=[]
+}
 function addFiles(spec,files){
- if(!spec)return;
- if(spec.items.length+files.length>spec.max)return notice('Choose up to '+spec.max+' files here.');
+ if(!spec||!files.length)return;
+ if((spec.replaceSingle?0:spec.items.length)+files.length>spec.max)return notice('Choose up to '+spec.max+' files here.');
  for(const f of files){
   const type='.'+f.name.split('.').pop().toLowerCase();
   if(!fileTypes[spec.accept].split(',').includes(type))return notice('Choose '+fileTypes[spec.accept].replaceAll(',',', ')+'.');
   if(f.size>2147483648||!f.size)return notice('Choose a nonempty file up to 2 GB.')
  }
+ if(spec.replaceSingle)clearSingle(spec);
  for(const f of files)spec.items.push({file:f,name:f.name,url:URL.createObjectURL(f)});
  redrawFiles(spec);if(!active){prev='';stage(null)}
 }
@@ -229,7 +240,7 @@ function pickFromLibrary(spec){
  const jobs=libraryJobs().filter(j=>j.status==='done'&&fileTypes[spec.accept].split(',').includes('.'+fileExt(j)));
  dialog(spec.title,jobs.length?'':'No matching items in your Library yet. Add a file from your computer.');
  for(const j of jobs){
-  const b=button('',()=>{if(spec.items.length>=spec.max)return notice('Remove one file before adding another.');spec.items.push(fromJob(j));redrawFiles(spec);$('dialog').close();if(!active){prev='';stage(null)}},'libraryChoice');
+  const b=button('',()=>{if(spec.replaceSingle)clearSingle(spec);if(spec.items.length>=spec.max)return notice('Remove one file before adding another.');spec.items.push(fromJob(j));redrawFiles(spec);$('dialog').close();if(!active){prev='';stage(null)}},'libraryChoice');
   if(j.thumb){let i=el('img');i.src='/poster/'+j.id;i.alt='';b.append(i)}else b.append(glyph('music'));
   const t=el('div');t.append(el('strong','',j.settings.prompt),el('small','',j.file));b.append(t);$('about').append(b)
  }
@@ -237,6 +248,7 @@ function pickFromLibrary(spec){
 let customReady=true;
 function toolControls(){
  customReady=true;
+ if(tool==='voice')VocalStudio.controls();
  if(tool==='faces')SwapStudio.controls();
  if(tool==='music')return StudioMusic.controls();
  if(tool==='editor'){customReady=StudioEditor.controls()!==false;return tool}
@@ -259,9 +271,11 @@ function toolControls(){
 async function toolPayload(k){
  if(k==='editor')return StudioEditor.payload();
  if(k==='image'||k==='narrate')return StudioCreative.payload(k);
+ if(k==='voice')VocalStudio.validate();
  if(k==='faces')SwapStudio.validate();
  const s={model:k,assets:{}};
  for(const [name,c] of Object.entries(drafts[k])){
+  if(k==='voice'&&name==='backingEnabled')continue;
   if(k==='faces'&&name==='groupShot')continue; // Project-only toggle. The engine uses assets.match.
   if(k==='mesh'&&c.closest('[hidden]'))continue;
   if(!c.checkValidity()||(['prompt','duration','steps','bpm'].includes(name)&&!c.value.trim()&&!(k==='montage'&&name==='bpm'))){
@@ -273,12 +287,14 @@ async function toolPayload(k){
  window.StudioKit?.validate(k,s);
  let count=0;
  for(const spec of Object.values(attachments[k])){
+  if(spec.excluded)continue;
   if(spec.required&&!spec.items.length)throw Error('Add a file for '+spec.title.toLowerCase()+'.');
   count+=spec.items.filter(a=>!a.id).length
  }
  let i=0;
  for(const [role,spec] of Object.entries(attachments[k])){
   const group=s.assets[role]=[];
+  if(spec.excluded)continue;
   for(const a of spec.items){
    if(!a.id){
     importLabel='Importing '+(++i)+' of '+count+'…';controls();
@@ -307,18 +323,16 @@ function loadPanel(s){
  for(const [name,field] of Object.entries(drafts[tool]))if(s[name]!=null)field.value=s[name];
  for(const [role,a] of Object.entries(s.assets)){
   const spec=attachments[tool][role];if(!spec)continue;
-  spec.items=a.map(x=>({...x,url:tool==='faces'||x.id.startsWith('job.')?assetURL(x.id):null}));redrawFiles(spec)
+  spec.items=a.map(x=>({...x,url:tool==='faces'||tool==='voice'||x.id.startsWith('job.')?assetURL(x.id):null}));redrawFiles(spec)
  }
+ if(s.model==='voice')VocalStudio.restore(s);
  if(s.model==='faces')SwapStudio.restore(s);
  if(s.model==='music')window.StudioMusic?.restore?.(s);
  controls();notice('Loaded your settings and original files.')
 }
 function sendAsset(j,key,role){
  switchTool(key);const spec=attachments[key][role];
- if(spec.max===1){
-  for(const a of spec.items)if(a.file)URL.revokeObjectURL(a.url);
-  spec.items=[]
- }
+ if(spec.max===1)clearSingle(spec);
  if(spec.items.length>=spec.max)return notice('Remove a file first.');
  spec.items.push(fromJob(j));redrawFiles(spec);
  if(role==='soundtrack'&&j.settings.bpm)drafts.montage.bpm.value=j.settings.bpm;
@@ -336,6 +350,10 @@ function outputActions(j,add=(symbol,title,fn)=>{
   add('montage','Add to music video',()=>sendAsset(j,'montage','visuals'));add('faces','Swap face',()=>sendAsset(j,'faces','source'));add('reference','Recast',()=>sendAsset(j,'reference','source'))
  }
  if(['mp3','wav','flac'].includes(ext)){
+  if(j.settings.model==='narrate'&&j.settings.operation==='stems'){
+   const music=j.settings.part==='instrumental';
+   add('voice',music?'Use as backing track':'Use as lead vocal',()=>sendAsset(j,'voice',music?'backing':'source'))
+  }
   if(j.settings.model==='music')add('music','Compare takes',()=>compareTakes(j));
   add('montage','Music video director',()=>window.StudioDirector.open(j));
   add('montage','Make music video',()=>sendAsset(j,'montage','soundtrack'));
